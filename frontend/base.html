@@ -1,0 +1,40 @@
+﻿{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}{{ hospital_profile.name|default:'ClinicOn CareSync' }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml" />
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body class="site-body {% if app_user %}is-signed-in role-{{ app_user.role }}{% else %}is-public{% endif %}">
+  <div class="site-gradient site-gradient-a"></div>
+  <div class="site-gradient site-gradient-b"></div>
+  {% if not app_user %}
+    <div class="utility-bar">
+      <div class="shell utility-bar-inner">
+        <span>{{ hospital_profile.address }}</span>
+        <span>Support: {{ hospital_profile.support_phone }}</span>
+        <span>Emergency: {{ hospital_profile.emergency_phone }}</span>
+      </div>
+    </div>
+  {% endif %}
+  <header class="topbar">
+    {% include "partials/nav.html" %}
+  </header>
+  {% if flash %}
+    <div class="flash-shell">
+      <div class="flash flash-{{ flash.kind }}">{{ flash.text }}</div>
+    </div>
+  {% endif %}
+  <main class="site-main">
+    {% block content %}{% endblock %}
+  </main>
+  {% include "partials/footer.html" %}
+</body>
+</html>

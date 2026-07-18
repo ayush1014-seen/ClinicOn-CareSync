@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}{{ hospital_profile.name }} | Hospital Management System{% endblock %}
+
+{% block content %}
+<section class="hero-shell shell" id="home">
+  <div class="hero-grid">
+    <div class="hero-copy" data-animate>
+      <span class="page-kicker">Gandhinagar Hospital Platform</span>
+      <h1>Trusted care, booking, and follow-up in one digital system.</h1>
+      <p>Find doctors, request appointments, and review care updates without extra steps.</p>
+      <div class="page-actions top-gap">
+        <a class="btn primary" href="/appointments/">Book Appointment</a>
+        <a class="btn ghost" href="/doctors/">See Doctors</a>
+      </div>
+      <div class="overview-strip top-gap">
+        {% for metric in hero_metrics %}
+          <div class="overview-pill">
+            <strong data-countup="{{ metric.value }}">{{ metric.value }}</strong>
+            <span>{{ metric.label }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="hero-console" data-animate>
+      <div class="console-app">
+        <div class="console-sidebar">
+          <span class="console-logo"></span>
+          <span class="console-nav is-active"></span>
+          <span class="console-nav"></span>
+          <span class="console-nav"></span>
+          <span class="console-nav"></span>
+        </div>
+        <div class="console-main">
+          <div class="console-topbar">
+            <span class="console-search"></span>
+            <div class="console-actions">
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+          <div class="console-kpi-grid">
+            <div class="console-kpi-card"><strong>{{ doctors_count }}</strong><small>Doctors</small></div>
+            <div class="console-kpi-card"><strong>{{ appointments_today }}</strong><small>Today</small></div>
+            <div class="console-kpi-card"><strong>{{ active_admissions }}</strong><small>Admissions</small></div>
+          </div>
+          <div class="console-chart-card">
+            <div class="console-chart-head">
+              <strong>Operations Snapshot</strong>
+              <span>Live today</span>
+            </div>
+            <div class="console-bars">
+              <span style="height: 42%"></span>
+              <span style="height: 58%"></span>
+              <span style="height: 76%"></span>
+              <span style="height: 54%"></span>
+              <span style="height: 84%"></span>
+              <span style="height: 64%"></span>
+            </div>
+          </div>
+          <div class="console-feed">
+            <div><strong>Patient care</strong><small>Appointments, records, and billing stay linked.</small></div>
+            <div><strong>Doctor updates</strong><small>Notes, prescriptions, and follow-up stay clear.</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="console-phone">
+        <div class="console-phone-head">
+          <strong>Find Doctor</strong>
+          <span></span>
+        </div>
+        <div class="console-phone-search"></div>
+        <div class="console-phone-tags">
+          <span class="is-active">All</span>
+          <span>Cardio</span>
+          <span>Neuro</span>
+        </div>
+        <div class="console-phone-list">
+          <div class="console-phone-row"><span></span><div><strong>Dr. Aditi Mehra</strong><small>Cardiology</small></div></div>
+          <div class="console-phone-row"><span></span><div><strong>Dr. Niharika Menon</strong><small>Pediatrics</small></div></div>
+          <div class="console-phone-row"><span></span><div><strong>Dr. Priyank Patel</strong><small>Pulmonology</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-compact">
+  <div class="shell feature-grid feature-grid-3">
+    {% for item in care_highlights %}
+      <article class="feature-card" data-animate>
+        <span class="chip">Care Benefit</span>
+        <h3>{{ item }}</h3>
+        <p>Made for everyday hospital use.</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell section-head" data-animate>
+    <span class="page-kicker">Why ClinicOn</span>
+    <h2>Designed for real hospital work.</h2>
+    <p>Clear pages, short steps, and connected patient data.</p>
+  </div>
+  <div class="shell feature-grid">
+    {% for item in home_experience_cards %}
+      <article class="feature-card" data-animate>
+        <span class="chip">{{ item.tag }}</span>
+        <h3>{{ item.title }}</h3>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section-muted" id="specialities">
+  <div class="shell panel-grid panel-grid-2">
+    <article class="story-card" data-animate>
+      <span class="chip">Departments</span>
+      <h3>Specialities in one quick view.</h3>
+      <ul class="story-list story-list-spacious top-gap">
+        {% for item in department_preview %}
+          <li>
+            <strong>{{ item.department.name }}</strong>
+            <span>{{ item.department.description }}</span>
+            <small>{{ item.doctor_total }} specialist{{ item.doctor_total|pluralize }} available</small>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="page-actions top-gap">
+        <a class="btn primary" href="/departments/">Browse Departments</a>
+      </div>
+    </article>
+
+    <article class="story-card" data-animate>
+      <span class="chip">Visit Journey</span>
+      <h3>Simple from search to follow-up.</h3>
+      <ul class="story-list story-list-spacious top-gap">
+        {% for item in care_flow_steps %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="section" id="doctors">
+  <div class="shell section-head" data-animate>
+    <span class="page-kicker">Doctor Directory</span>
+    <h2>Consultants with the details patients check first.</h2>
+    <p>Department, fee, experience, and timing stay visible.</p>
+  </div>
+  <div class="shell doctor-grid">
+    {% for doctor in featured_doctors %}
+      <article class="doctor-list-card" data-animate>
+        <div class="doctor-list-top">
+          <span class="profile-avatar">{{ doctor.user.username|slice:":2"|upper }}</span>
+          <div>
+            <strong>{{ doctor.user.username }}</strong>
+            <small>{{ doctor.department.name }}</small>
+          </div>
+          <span class="doctor-fee">INR {{ doctor.consultation_fee }}</span>
+        </div>
+        <h3>{{ doctor.specialization }}</h3>
+        <p>{{ doctor.bio }}</p>
+        <div class="doctor-stack">
+          <span>Availability: {{ doctor.availability }}</span>
+          <span>Experience: {{ doctor.years_experience }} years</span>
+        </div>
+        <div class="page-actions top-gap">
+          <a class="btn ghost small" href="/doctors/?department={{ doctor.department.id }}">View Similar</a>
+          <a class="btn primary small" href="/appointments/?doctor={{ doctor.id }}#booking-zone">Book Doctor</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section-muted" id="facilities">
+  <div class="shell panel-grid panel-grid-2">
+    <article class="story-card" data-animate>
+      <span class="chip">Hospital Snapshot</span>
+      <h3>Key hospital numbers at a glance.</h3>
+      <div class="stats-grid stats-grid-compact top-gap">
+        <div class="stat-card"><strong data-countup="{{ departments_count }}">{{ departments_count }}</strong><span>Departments</span></div>
+        <div class="stat-card"><strong data-countup="{{ doctors_count }}">{{ doctors_count }}</strong><span>Doctors</span></div>
+        <div class="stat-card"><strong data-countup="{{ patients_count }}">{{ patients_count }}</strong><span>Patients</span></div>
+        <div class="stat-card"><strong data-countup="{{ appointments_count }}">{{ appointments_count }}</strong><span>Appointments</span></div>
+      </div>
+    </article>
+
+    <article class="story-card" data-animate>
+      <span class="chip">Facility Readiness</span>
+      <h3>Room status stays easy to track.</h3>
+      <ul class="story-list story-list-spacious top-gap">
+        {% for room_type in room_type_preview %}
+          <li>{{ room_type.name }}: {{ room_type.available }} available of {{ room_type.total }} total rooms.</li>
+        {% endfor %}
+      </ul>
+      <div class="page-actions top-gap">
+        <a class="btn primary" href="/facilities/">Open Facilities</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section" id="roles">
+  <div class="shell section-head" data-animate>
+    <span class="page-kicker">Access</span>
+    <h2>Built for patients and doctors.</h2>
+    <p>Each side opens into a focused workspace after sign-in.</p>
+  </div>
+  <div class="shell feature-grid">
+    {% for item in role_cards %}
+      <article class="feature-card" data-animate>
+        <span class="chip">{{ item.tag }}</span>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.description }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section-muted" id="booking">
+  <div class="shell cta-banner" data-animate>
+    <div>
+      <span class="page-kicker">Get Started</span>
+      <h2>Book care in a few clear steps.</h2>
+      <p>{{ hospital_profile.name }} keeps doctor search, booking, and updates together.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn primary" href="/appointments/">Book Appointment</a>
+      <a class="btn ghost" href="/departments/">See Departments</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

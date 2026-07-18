@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Doctors | ClinicOn CareSync{% endblock %}
+
+{% block content %}
+<section class="page-hero shell page-hero-split">
+  <div class="page-hero-content" data-animate>
+    <span class="page-kicker">Doctor Directory</span>
+    <h1>Find the right consultant faster.</h1>
+    <p>See department, fee, experience, and timing in one place.</p>
+    <div class="page-actions top-gap">
+      <a class="btn primary" href="/appointments/">Book Appointment</a>
+      <a class="btn ghost" href="/departments/">Browse Departments</a>
+    </div>
+  </div>
+  <div class="page-hero-aside" data-animate>
+    <div class="story-card compact-visual-card">
+      <span class="chip">Directory View</span>
+      <div class="compact-search-bar"></div>
+      <div class="compact-tag-row top-gap">
+        <span class="compact-tag is-active">All</span>
+        <span class="compact-tag">Cardio</span>
+        <span class="compact-tag">Neuro</span>
+        <span class="compact-tag">Pediatrics</span>
+      </div>
+      <div class="mini-directory-list top-gap">
+        <div><strong>{{ result_count }} consultants</strong><small>Search and book quickly</small></div>
+        <div><strong>Slot ready</strong><small>Availability links to booking</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-compact">
+  <div class="shell">
+    <form method="get" class="filter-card filter-grid" data-animate>
+      <div class="field">
+        <span>Search doctor or specialization</span>
+        <input type="text" name="q" value="{{ doctor_query }}" placeholder="Doctor name, specialization, or department" />
+      </div>
+      <div class="field">
+        <span>Department</span>
+        <select name="department">
+          <option value="">All departments</option>
+          {% for department in departments %}
+            <option value="{{ department.id }}" {% if active_department == department.id|stringformat:'s' %}selected{% endif %}>{{ department.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <span>Sort by</span>
+        <select name="sort">
+          <option value="name" {% if active_sort == 'name' %}selected{% endif %}>Consultant name</option>
+          <option value="experience" {% if active_sort == 'experience' %}selected{% endif %}>Experience</option>
+          <option value="fee_low" {% if active_sort == 'fee_low' %}selected{% endif %}>Fee low to high</option>
+          <option value="fee_high" {% if active_sort == 'fee_high' %}selected{% endif %}>Fee high to low</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="btn primary" type="submit">Apply</button>
+        <a class="btn ghost" href="/doctors/">Reset</a>
+      </div>
+    </form>
+    <div class="results-head" data-animate>
+      <strong>{{ result_count }} consultant{{ result_count|pluralize }}</strong>
+      <span>matched the current filters.</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell doctor-grid">
+    {% for doctor in doctors %}
+      <article class="doctor-list-card" data-animate>
+        <div class="doctor-list-top">
+          <span class="profile-avatar">{{ doctor.user.username|slice:":2"|upper }}</span>
+          <div>
+            <strong>{{ doctor.user.username }}</strong>
+            <small>{{ doctor.department.name }}</small>
+          </div>
+          <span class="doctor-fee">INR {{ doctor.consultation_fee }}</span>
+        </div>
+        <h3>{{ doctor.specialization }}</h3>
+        <p>{{ doctor.bio }}</p>
+        <div class="doctor-stack">
+          <span>Experience: {{ doctor.years_experience }} years</span>
+          <span>Availability: {{ doctor.availability }}</span>
+          <span>License: {{ doctor.license_no }}</span>
+        </div>
+        <div class="page-actions top-gap">
+          <a class="btn ghost small" href="/departments/">Department Info</a>
+          <a class="btn primary small" href="/appointments/?doctor={{ doctor.id }}#booking-zone">Book Appointment</a>
+        </div>
+      </article>
+    {% empty %}
+      <article class="story-card" data-animate>
+        <span class="chip">No Match</span>
+        <h3>Try a broader search.</h3>
+        <p>No doctor matched the current filter.</p>
+        <div class="page-actions top-gap">
+          <a class="btn ghost" href="/doctors/">Reset</a>
+          <a class="btn primary" href="/departments/">Browse Departments</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

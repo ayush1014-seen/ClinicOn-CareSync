@@ -1,0 +1,49 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Doctor Detail | ClinicOn CareSync{% endblock %}
+
+{% block content %}
+<section class="page-hero shell page-hero-split" id="admin-doctor-overview">
+  <div class="page-hero-content" data-animate>
+    <span class="page-kicker">Doctor Detail</span>
+    <h1>Doctor profile and linked activity.</h1>
+    <div class="page-actions top-gap"><a class="btn ghost" href="/dashboard/admin/#doctor-accounts">Back to Admin</a><a class="btn primary" href="#doctor-edit">Edit Doctor Data</a></div>
+  </div>
+  <div class="page-hero-aside" data-animate>
+    <div class="story-card"><span class="chip">Doctor Snapshot</span><h3>{{ doctor_detail.user.username }}</h3><ul class="story-list top-gap"><li>Status: {% if doctor_detail.user.is_active %}Active{% else %}Inactive{% endif %}</li><li>Department: {{ doctor_detail.department.name }}</li><li>Consultation Fee: INR {{ doctor_detail.consultation_fee }}</li></ul></div>
+  </div>
+</section>
+
+<section class="section section-compact"><div class="shell stats-grid stats-grid-compact"><div class="stat-card" data-animate><strong data-countup="{{ patient_total }}">{{ patient_total }}</strong><span>Patients</span></div><div class="stat-card" data-animate><strong data-countup="{{ appointment_total }}">{{ appointment_total }}</strong><span>Appointments</span></div><div class="stat-card" data-animate><strong data-countup="{{ completed_total }}">{{ completed_total }}</strong><span>Completed</span></div><div class="stat-card" data-animate><strong data-countup="{{ record_total }}">{{ record_total }}</strong><span>Records</span></div><div class="stat-card" data-animate><strong data-countup="{{ prescription_total }}">{{ prescription_total }}</strong><span>Prescriptions</span></div></div></section>
+
+<section class="section section-muted" id="doctor-edit">
+  <div class="shell dashboard-grid-2">
+    <div class="form-card" data-animate>
+      <div class="table-title">Edit Doctor Data</div>
+      <form method="post" class="stack-form">
+        {% csrf_token %}<input type="hidden" name="action" value="update_doctor" />
+        <div class="field"><span>Full Name</span>{{ doctor_edit_form.full_name }}{% if doctor_edit_form.full_name.errors %}<small class="field-error">{{ doctor_edit_form.full_name.errors.0 }}</small>{% endif %}</div>
+        <div class="field-row"><div class="field"><span>Email</span>{{ doctor_edit_form.email }}{% if doctor_edit_form.email.errors %}<small class="field-error">{{ doctor_edit_form.email.errors.0 }}</small>{% endif %}</div><div class="field"><span>Phone</span>{{ doctor_edit_form.phone }}{% if doctor_edit_form.phone.errors %}<small class="field-error">{{ doctor_edit_form.phone.errors.0 }}</small>{% endif %}</div></div>
+        <div class="field-row"><div class="field"><span>Department</span>{{ doctor_edit_form.department }}</div><div class="field"><span>Specialization</span>{{ doctor_edit_form.specialization }}</div></div>
+        <div class="field-row"><div class="field"><span>License Number</span>{{ doctor_edit_form.license_no }}{% if doctor_edit_form.license_no.errors %}<small class="field-error">{{ doctor_edit_form.license_no.errors.0 }}</small>{% endif %}</div><div class="field"><span>Experience</span>{{ doctor_edit_form.years_experience }}</div></div>
+        <div class="field-row"><div class="field"><span>Consultation Fee</span>{{ doctor_edit_form.consultation_fee }}</div><div class="field"><span>Availability</span>{{ doctor_edit_form.availability }}</div></div>
+        <div class="field"><span>Profile Summary</span>{{ doctor_edit_form.bio }}</div>
+        <label class="field checkbox-field"><span>Account Active</span>{{ doctor_edit_form.is_active }}</label>
+        {% if doctor_edit_form.non_field_errors %}<div class="form-error">{{ doctor_edit_form.non_field_errors.0 }}</div>{% endif %}
+        <button class="btn primary" type="submit">Save Doctor Changes</button>
+      </form>
+    </div>
+
+    <article class="table-card" data-animate>
+      <div class="table-title">Linked Patients</div>
+      <ul class="dashboard-list">
+        {% for patient in doctor_patients_admin %}<li><strong>{{ patient.user.username }}</strong><span>{{ patient.user.email }} · {{ patient.user.phone }}</span><span><a class="btn ghost small" href="/dashboard/admin/patients/{{ patient.id }}/">Open Patient Profile</a></span></li>{% empty %}<li><strong>No linked patients yet</strong></li>{% endfor %}
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="section"><div class="shell dashboard-grid-2"><article class="table-card" data-animate><div class="table-title">Appointments</div><ul class="dashboard-list">{% for item in doctor_appointments_admin %}<li><strong>{{ item.patient.user.username }}</strong><span>{{ item.scheduled_at|date:"d M Y, h:i A" }} · {{ item.status|title }}</span><span><a class="btn ghost small" href="/dashboard/admin/patients/{{ item.patient.id }}/">Open Patient</a></span></li>{% empty %}<li><strong>No appointments yet</strong></li>{% endfor %}</ul></article><article class="table-card" data-animate><div class="table-title">Admissions</div><ul class="dashboard-list">{% for item in doctor_admissions_admin %}<li><strong>{{ item.patient.user.username }}</strong><span>Room {{ item.room.room_number }} · {{ item.reason }}</span><span>{{ item.status|title }} · {{ item.admitted_at|date:"d M Y, h:i A" }}</span></li>{% empty %}<li><strong>No admissions yet</strong></li>{% endfor %}</ul></article></div></section>
+
+<section class="section section-muted"><div class="shell feature-grid feature-grid-3"><article class="table-card" data-animate><div class="table-title">Medical Records</div><ul class="dashboard-list">{% for item in doctor_records_admin %}<li><strong>{{ item.patient.user.username }}</strong><span>{{ item.diagnosis }}</span><span>{{ item.created_at|date:"d M Y, h:i A" }}</span></li>{% empty %}<li><strong>No records yet</strong></li>{% endfor %}</ul></article><article class="table-card" data-animate><div class="table-title">Prescriptions</div><ul class="dashboard-list">{% for item in doctor_prescriptions_admin %}<li><strong>{{ item.patient.user.username }}</strong><span>{{ item.issued_date|date:"d M Y" }} · {{ item.notes|default:"Prescription issued" }}</span>{% if item.medication_items %}<div class="tiny-pills">{% for medicine in item.medication_items %}<span class="tiny-pill">{{ medicine.medicine_name }} · {{ medicine.dosage }} · {{ medicine.frequency }}</span>{% endfor %}</div>{% endif %}<span><a class="btn ghost small" href="/prescriptions/{{ item.id }}/pdf/" download>Download PDF</a></span></li>{% empty %}<li><strong>No prescriptions yet</strong></li>{% endfor %}</ul></article><article class="story-card" data-animate><span class="chip">Consultant Profile</span><h3>{{ doctor_detail.user.username }}</h3><p>{{ doctor_detail.bio|default:"Consultant summary not added yet." }}</p><ul class="story-list top-gap"><li>Department: {{ doctor_detail.department.name }}</li><li>License No: {{ doctor_detail.license_no }}</li><li>Availability: {{ doctor_detail.availability }}</li></ul></article></div></section>
+{% endblock %}

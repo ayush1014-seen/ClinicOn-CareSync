@@ -1,0 +1,158 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Doctor Workspace | {{ hospital_profile.name }}{% endblock %}
+
+{% block content %}
+<div class="workspace-shell shell">
+  <aside class="workspace-rail" data-animate>
+    <span class="workspace-rail-kicker">Doctor</span>
+    <h2>Clinical Flow</h2>
+    <nav class="workspace-rail-nav">
+      <a href="#doctor-overview">Overview</a>
+      <a href="#doctor-profile">Profile</a>
+      <a href="#doctor-queue">Appointments</a>
+      <a href="#doctor-records">Records</a>
+      <a href="#doctor-prescriptions">Prescriptions</a>
+    </nav>
+    <div class="workspace-rail-card">
+      <div class="workspace-rail-metric"><strong>{{ pending_count }}</strong><span>Pending requests</span></div>
+      <div class="workspace-rail-metric"><strong>{{ queue_count }}</strong><span>Confirmed queue</span></div>
+    </div>
+  </aside>
+
+  <div class="workspace-stage">
+    <section class="workspace-top-card" id="doctor-overview" data-animate>
+      <div>
+        <span class="page-kicker">Doctor Workspace</span>
+        <h1>Today's queue, records, and prescriptions.</h1>
+      </div>
+      <div class="quick-actions">
+        <a class="btn primary" href="#doctor-queue">Open Schedule</a>
+        <a class="btn ghost" href="#doctor-records">Write Record</a>
+      </div>
+    </section>
+
+    <section class="panel-grid panel-grid-2" id="doctor-profile">
+      <article class="story-card" data-animate>
+        <span class="chip">Consultant Profile</span>
+        <h3>{{ doctor_profile.user.username }}</h3>
+        <p>{{ doctor_profile.specialization }} · {{ doctor_profile.department.name }}</p>
+        <ul class="story-list top-gap">
+          <li>Availability: {{ doctor_profile.availability }}</li>
+          <li>Consultation fee: INR {{ doctor_profile.consultation_fee }}</li>
+          <li>Experience: {{ doctor_profile.years_experience }} years</li>
+        </ul>
+      </article>
+
+      <div class="form-card" data-animate>
+        <div class="table-title">Manage Availability</div>
+        <form method="post" class="stack-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_profile" />
+          <div class="field-row"><div class="field"><span>Email</span>{{ profile_form.email }}{% if profile_form.email.errors %}<small class="field-error">{{ profile_form.email.errors.0 }}</small>{% endif %}</div><div class="field"><span>Phone</span>{{ profile_form.phone }}{% if profile_form.phone.errors %}<small class="field-error">{{ profile_form.phone.errors.0 }}</small>{% endif %}</div></div>
+          <div class="field"><span>Availability</span>{{ profile_form.availability }}{% if profile_form.availability.errors %}<small class="field-error">{{ profile_form.availability.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Professional Summary</span>{{ profile_form.bio }}</div>
+          {% if profile_form.non_field_errors %}<div class="form-error">{{ profile_form.non_field_errors.0 }}</div>{% endif %}
+          <button class="btn primary" type="submit">Save Profile</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="stats-grid stats-grid-compact">
+      <div class="stat-card" data-animate><strong data-countup="{{ pending_count }}">{{ pending_count }}</strong><span>Pending Requests</span></div>
+      <div class="stat-card" data-animate><strong data-countup="{{ queue_count }}">{{ queue_count }}</strong><span>Confirmed Queue</span></div>
+      <div class="stat-card" data-animate><strong data-countup="{{ completed_count }}">{{ completed_count }}</strong><span>Completed Visits</span></div>
+      <div class="stat-card" data-animate><strong data-countup="{{ record_count }}">{{ record_count }}</strong><span>Records</span></div>
+      <div class="stat-card" data-animate><strong data-countup="{{ prescription_count }}">{{ prescription_count }}</strong><span>Prescriptions</span></div>
+    </section>
+
+    <section class="section section-compact">
+      <form method="get" class="filter-card filter-grid filter-grid-simple" data-animate>
+        <div class="field"><span>Search patients, reasons, notes, or medicines</span><input type="text" name="dashboard_search" value="{{ dashboard_search }}" placeholder="Patient name, diagnosis, reason, medicine" /></div>
+        <div class="filter-actions"><button class="btn primary" type="submit">Search</button><a class="btn ghost" href="/dashboard/doctor/">Reset</a></div>
+      </form>
+    </section>
+
+    <section class="dashboard-grid-2" id="doctor-queue">
+      <article class="table-card" data-animate>
+        <div class="table-title">Pending Appointment Requests</div>
+        <ul class="dashboard-list">
+          {% for item in pending_requests %}
+            <li><strong>{{ item.patient.user.username }}</strong><span>{{ item.scheduled_at|date:"d M Y, h:i A" }} · {{ item.reason }}</span><div class="form-actions compact-actions top-gap"><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="appointment_state" /><input type="hidden" name="appointment_id" value="{{ item.id }}" /><input type="hidden" name="status" value="confirmed" /><button class="btn primary small" type="submit">Confirm</button></form><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="appointment_state" /><input type="hidden" name="appointment_id" value="{{ item.id }}" /><input type="hidden" name="status" value="cancelled" /><button class="btn ghost small" type="submit">Reject</button></form></div></li>
+          {% empty %}
+            <li><strong>No pending requests</strong></li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="table-card" data-animate>
+        <div class="table-title">Confirmed Queue</div>
+        <ul class="dashboard-list">
+          {% for item in today_queue %}
+            <li><strong>{{ item.patient.user.username }}</strong><span>{{ item.scheduled_at|date:"d M Y, h:i A" }} · {{ item.reason }}</span><div class="form-actions compact-actions top-gap"><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="appointment_state" /><input type="hidden" name="appointment_id" value="{{ item.id }}" /><input type="hidden" name="status" value="completed" /><button class="btn primary small" type="submit">Mark Completed</button></form><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="appointment_state" /><input type="hidden" name="appointment_id" value="{{ item.id }}" /><input type="hidden" name="status" value="cancelled" /><button class="btn ghost small" type="submit">Cancel</button></form></div></li>
+          {% empty %}
+            <li><strong>No confirmed queue</strong></li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="dashboard-grid-2" id="doctor-records">
+      <div class="form-card" data-animate>
+        <div class="table-title">Add Medical Record</div>
+        <form method="post" enctype="multipart/form-data" class="stack-form">
+          {% csrf_token %}<input type="hidden" name="action" value="record" />
+          <div class="field"><span>Patient</span>{{ record_form.patient }}{% if record_form.patient.errors %}<small class="field-error">{{ record_form.patient.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Linked Appointment</span>{{ record_form.appointment }}</div>
+          <div class="field"><span>Diagnosis</span>{{ record_form.diagnosis }}{% if record_form.diagnosis.errors %}<small class="field-error">{{ record_form.diagnosis.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Symptoms</span>{{ record_form.symptoms }}</div>
+          <div class="field"><span>Clinical Notes</span>{{ record_form.notes }}</div>
+          <div class="field"><span>Upload Report</span>{{ record_form.report_file }}{% if record_form.report_file.errors %}<small class="field-error">{{ record_form.report_file.errors.0 }}</small>{% endif %}</div>
+          {% if record_form.non_field_errors %}<div class="form-error">{{ record_form.non_field_errors.0 }}</div>{% endif %}
+          <button class="btn primary" type="submit">Save Record</button>
+        </form>
+      </div>
+
+      <article class="table-card" data-animate>
+        <div class="table-title">Recent Medical Records</div>
+        <ul class="dashboard-list">
+          {% for item in doctor_records %}
+            <li><strong>{{ item.patient.user.username }}</strong><span>{{ item.diagnosis }}</span><span>{{ item.created_at|date:"d M Y, h:i A" }}</span>{% if item.uploaded_files %}<div class="tiny-pills">{% for report in item.uploaded_files %}<a class="tiny-pill" href="{{ report.public_url }}" download>{{ report.file_name }}</a>{% endfor %}</div>{% endif %}</li>
+          {% empty %}
+            <li><strong>No records yet</strong></li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="dashboard-grid-2" id="doctor-prescriptions">
+      <div class="form-card" data-animate>
+        <div class="table-title">Issue Prescription</div>
+        <form method="post" class="stack-form">
+          {% csrf_token %}<input type="hidden" name="action" value="prescription" />
+          <div class="field"><span>Medical Record</span>{{ prescription_form.record }}{% if prescription_form.record.errors %}<small class="field-error">{{ prescription_form.record.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Issued Date</span>{{ prescription_form.issued_date }}{% if prescription_form.issued_date.errors %}<small class="field-error">{{ prescription_form.issued_date.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Notes</span>{{ prescription_form.notes }}</div>
+          <div class="field"><span>Medicine</span>{{ prescription_form.medicine_name }}{% if prescription_form.medicine_name.errors %}<small class="field-error">{{ prescription_form.medicine_name.errors.0 }}</small>{% endif %}</div>
+          <div class="field-row"><div class="field"><span>Dosage</span>{{ prescription_form.dosage }}</div><div class="field"><span>Frequency</span>{{ prescription_form.frequency }}</div></div>
+          <div class="field-row"><div class="field"><span>Duration</span>{{ prescription_form.duration_days }}</div><div class="field"><span>Instructions</span>{{ prescription_form.instructions }}</div></div>
+          {% if prescription_form.non_field_errors %}<div class="form-error">{{ prescription_form.non_field_errors.0 }}</div>{% endif %}
+          <button class="btn primary" type="submit">Issue Prescription</button>
+        </form>
+      </div>
+
+      <article class="table-card" data-animate>
+        <div class="table-title">Recent Prescriptions</div>
+        <ul class="dashboard-list">
+          {% for item in doctor_prescriptions %}
+            <li><strong>{{ item.patient.user.username }}</strong><span>{{ item.issued_date|date:"d M Y" }} · {{ item.notes|default:"Prescription issued" }}</span>{% if item.medication_items %}<div class="tiny-pills">{% for medicine in item.medication_items %}<span class="tiny-pill">{{ medicine.medicine_name }} · {{ medicine.dosage }} · {{ medicine.frequency }}</span>{% endfor %}</div>{% endif %}<span><a class="btn ghost small" href="/prescriptions/{{ item.id }}/pdf/" download>Download PDF</a></span></li>
+          {% empty %}
+            <li><strong>No prescriptions yet</strong></li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+  </div>
+</div>
+{% endblock %}
+

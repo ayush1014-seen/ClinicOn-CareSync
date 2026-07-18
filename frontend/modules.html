@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Platform Modules | ClinicOn CareSync{% endblock %}
+
+{% block content %}
+<section class="page-hero shell page-hero-split">
+  <div class="page-hero-content" data-animate>
+    <span class="page-kicker">Platform Modules</span>
+    <h1>One system, connected workspaces.</h1>
+    <p>Hospital teams, doctors, and patients work from the same care data.</p>
+    <div class="page-actions top-gap">
+      <a class="btn primary" href="/appointments/">Book Appointment</a>
+      <a class="btn ghost" href="/appointments/?auth=login#booking-zone">Open Login</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell feature-grid feature-grid-3">
+    {% for item in module_cards %}
+      <article class="feature-card" data-animate>
+        <span class="chip">{{ item.tag }}</span>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.description }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

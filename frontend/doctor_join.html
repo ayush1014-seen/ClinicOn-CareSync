@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Registration | {{ hospital_profile.name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero shell page-hero-split">
+  <div class="page-hero-content" data-animate>
+    <span class="page-kicker">Doctor Access</span>
+    <h1>Request doctor access.</h1>
+    <p>Share your profile details and the admin team will review the request.</p>
+  </div>
+  <div class="page-hero-aside" data-animate>
+    <div class="story-card compact-visual-card">
+      <span class="chip">Quick Note</span>
+      <div class="mini-directory-list top-gap">
+        <div><strong>One form</strong><small>Department, fee, license, and timing</small></div>
+        <div><strong>Email update</strong><small>Status is shared by email</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="shell dashboard-grid-2">
+    <div class="form-card auth-surface-card" data-animate>
+      <div class="table-title">Send Doctor Request</div>
+      <form method="post" class="stack-form">
+        {% csrf_token %}
+        <div class="field"><span>Full Name</span>{{ join_form.full_name }}{% if join_form.full_name.errors %}<small class="field-error">{{ join_form.full_name.errors.0 }}</small>{% endif %}</div>
+        <div class="field-row">
+          <div class="field"><span>Email</span>{{ join_form.email }}{% if join_form.email.errors %}<small class="field-error">{{ join_form.email.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Phone</span>{{ join_form.phone }}{% if join_form.phone.errors %}<small class="field-error">{{ join_form.phone.errors.0 }}</small>{% endif %}</div>
+        </div>
+        <div class="field-row">
+          <div class="field"><span>Password</span>{{ join_form.password }}{% if join_form.password.errors %}<small class="field-error">{{ join_form.password.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span>Department</span>{{ join_form.department }}{% if join_form.department.errors %}<small class="field-error">{{ join_form.department.errors.0 }}</small>{% endif %}</div>
+        </div>
+        <div class="field-row">
+          <div class="field"><span>Specialization</span>{{ join_form.specialization }}</div>
+          <div class="field"><span>License Number</span>{{ join_form.license_no }}{% if join_form.license_no.errors %}<small class="field-error">{{ join_form.license_no.errors.0 }}</small>{% endif %}</div>
+        </div>
+        <div class="field-row">
+          <div class="field"><span>Experience</span>{{ join_form.years_experience }}</div>
+          <div class="field"><span>Consultation Fee</span>{{ join_form.consultation_fee }}</div>
+        </div>
+        <div class="field"><span>Availability</span>{{ join_form.availability }}</div>
+        <div class="field"><span>Professional Summary</span>{{ join_form.bio }}</div>
+        {% if join_form.non_field_errors %}<div class="form-error">{{ join_form.non_field_errors.0 }}</div>{% endif %}
+        <button class="btn primary" type="submit">Submit Request</button>
+      </form>
+    </div>
+
+    <article class="table-card" data-animate>
+      <div class="table-title">Available Departments</div>
+      <ul class="dashboard-list">
+        {% for department in departments %}
+          <li>
+            <strong>{{ department.name }}</strong>
+            <span>{{ department.description }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+</section>
+{% endblock %}

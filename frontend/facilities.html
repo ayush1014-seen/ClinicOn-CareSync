@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Facilities | ClinicOn CareSync{% endblock %}
+
+{% block content %}
+<section class="page-hero shell page-hero-split">
+  <div class="page-hero-content" data-animate>
+    <span class="page-kicker">Facilities</span>
+    <h1>Hospital spaces planned for comfort and readiness.</h1>
+    <p>Room categories and live status stay visible.</p>
+    <div class="page-actions top-gap">
+      <a class="btn primary" href="/appointments/">Plan Consultation</a>
+      <a class="btn ghost" href="/departments/">See Departments</a>
+    </div>
+  </div>
+  <div class="page-hero-aside" data-animate>
+    <div class="story-card compact-visual-card">
+      <span class="chip">Capacity Snapshot</span>
+      <div class="mini-directory-list top-gap">
+        <div><strong>ICU</strong><small>Monitored beds and close care</small></div>
+        <div><strong>General Ward</strong><small>Recovery-focused stay options</small></div>
+        <div><strong>Emergency</strong><small>Rapid response and admission support</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-compact">
+  <div class="shell stats-grid stats-grid-compact">
+    <div class="stat-card" data-animate><strong data-countup="{{ active_admissions }}">{{ active_admissions }}</strong><span>Active Admissions</span></div>
+    <div class="stat-card" data-animate><strong data-countup="{{ discharged_cases }}">{{ discharged_cases }}</strong><span>Discharged Cases</span></div>
+    <div class="stat-card" data-animate><strong data-countup="{{ room_types|length }}">{{ room_types|length }}</strong><span>Room Types</span></div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="shell panel-grid panel-grid-2">
+    <article class="story-card" data-animate>
+      <span class="chip">Facility Readiness</span>
+      <h3>What patients can expect.</h3>
+      <ul class="story-list top-gap">
+        {% for item in facility_highlights %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </article>
+    <article class="story-card" data-animate>
+      <span class="chip">Room Categories</span>
+      <h3>Room visibility for admissions.</h3>
+      <ul class="story-list top-gap">
+        {% for room_type in room_types %}
+          <li>{{ room_type.name }}: {{ room_type.available }} available of {{ room_type.total }} total rooms.</li>
+        {% endfor %}
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell feature-grid feature-grid-3">
+    {% for room in rooms %}
+      <article class="feature-card" data-animate>
+        <span class="chip">{{ room.room_type }}</span>
+        <h3>Room {{ room.room_number }}</h3>
+        <p>Status: {{ room.status|title }}</p>
+        <div class="doctor-stack top-gap">
+          <span>Daily Rate: INR {{ room.daily_rate }}</span>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

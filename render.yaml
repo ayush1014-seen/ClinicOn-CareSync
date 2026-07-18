@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: clinicon-caresync
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn clinicon_caresync.wsgi
+    envVars:
+      - key: CLINICON_ENV
+        value: production
+      - key: DB_ENGINE
+        value: postgresql
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: WEB_CONCURRENCY
+        value: 2
+      - key: PYTHON_VERSION
+        value: 3.13.5

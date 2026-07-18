@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Specialities | ClinicOn CareSync{% endblock %}
+
+{% block content %}
+<section class="page-hero shell page-hero-split">
+  <div class="page-hero-content" data-animate>
+    <span class="page-kicker">Clinical Specialities</span>
+    <h1>Departments explained in a clear way.</h1>
+    <p>See each speciality, team size, and care focus quickly.</p>
+    <div class="page-actions top-gap">
+      <a class="btn primary" href="/doctors/">See Specialists</a>
+      <a class="btn ghost" href="/appointments/">Request Consultation</a>
+    </div>
+  </div>
+  <div class="page-hero-aside" data-animate>
+    <div class="story-card compact-visual-card">
+      <span class="chip">Service Map</span>
+      <div class="compact-tag-row top-gap">
+        <span class="compact-tag">Cardiology</span>
+        <span class="compact-tag">Neurology</span>
+        <span class="compact-tag">Orthopedics</span>
+        <span class="compact-tag">Pediatrics</span>
+        <span class="compact-tag">ENT</span>
+        <span class="compact-tag">Dermatology</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell feature-grid feature-grid-3">
+    {% for item in department_cards %}
+      <article class="feature-card" data-animate>
+        <span class="chip">{{ item.doctor_total }} specialist{{ item.doctor_total|pluralize }}</span>
+        <h3>{{ item.department.name }}</h3>
+        <p>{{ item.department.description }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
