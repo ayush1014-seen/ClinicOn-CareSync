@@ -81,7 +81,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'clinicon_caresync.wsgi.application'
 ASGI_APPLICATION = 'clinicon_caresync.asgi.application'
 
-DB_ENGINE = os.getenv('DB_ENGINE', 'sqlite').lower()
+DB_ENGINE = os.getenv('DB_ENGINE', 'postgres').lower()
 if DB_ENGINE in {'postgres', 'postgresql'}:
     DATABASES = {
         'default': {

@@ -1,6 +1,14 @@
 ﻿import os
+from dotenv import load_dotenv
 
-if os.getenv('CLINICON_ENV', 'development').lower() in {'prod', 'production'}:
-    from .settings_prod import *  # noqa
-else:
-    from .settings_dev import *  # noqa
+load_dotenv()
+
+from .settings_base import *
+
+import dj_database_url
+
+DATABASES["default"] = dj_database_url.parse(
+    os.environ["DATABASE_URL"],
+    conn_max_age=600,
+    ssl_require=True,
+)

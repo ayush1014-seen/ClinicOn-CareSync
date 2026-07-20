@@ -13,7 +13,7 @@ class Room(models.Model):
 
     class Meta:
         db_table = 'rooms'
-        managed = False
+        managed = True
 
     def __str__(self):
         return self.room_number
@@ -31,7 +31,7 @@ class Admission(models.Model):
 
     class Meta:
         db_table = 'admissions'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"Admission {self.id}"

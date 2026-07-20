@@ -22,7 +22,7 @@ class Appointment(models.Model):
 
     class Meta:
         db_table = 'appointments'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"{self.patient.user.username} with {self.doctor.user.username}"

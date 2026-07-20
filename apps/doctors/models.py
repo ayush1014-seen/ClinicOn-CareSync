@@ -17,7 +17,7 @@ class Doctor(models.Model):
 
     class Meta:
         db_table = 'doctors'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"Dr. {self.user.username}"

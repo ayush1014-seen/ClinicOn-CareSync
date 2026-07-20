@@ -20,7 +20,7 @@ class User(models.Model):
 
     class Meta:
         db_table = 'users'
-        managed = False
+        managed = True
 
     @property
     def is_authenticated(self):
@@ -48,7 +48,7 @@ class LoginEvent(models.Model):
 
     class Meta:
         db_table = 'login_events'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"{self.user.username} {self.event_type}"
@@ -65,7 +65,7 @@ class PasswordResetOTP(models.Model):
 
     class Meta:
         db_table = 'password_reset_otps'
-        managed = False
+        managed = True
 
 
 class DoctorRegistrationRequest(models.Model):
@@ -94,7 +94,7 @@ class DoctorRegistrationRequest(models.Model):
 
     class Meta:
         db_table = 'doctor_registration_requests'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"{self.full_name} ({self.status})"
@@ -109,7 +109,7 @@ class SystemSetting(models.Model):
 
     class Meta:
         db_table = 'system_settings'
-        managed = False
+        managed = True
 
     def __str__(self):
         return self.setting_label

@@ -15,7 +15,7 @@ class Prescription(models.Model):
 
     class Meta:
         db_table = 'prescriptions'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"Prescription {self.id}"
@@ -32,7 +32,7 @@ class PrescriptionItem(models.Model):
 
     class Meta:
         db_table = 'prescription_items'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"{self.medicine_name}"

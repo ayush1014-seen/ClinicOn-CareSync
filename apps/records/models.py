@@ -24,7 +24,7 @@ class MedicalRecord(models.Model):
 
     class Meta:
         db_table = 'medical_records'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"Record {self.id} for {self.patient.user.username}"
@@ -39,7 +39,7 @@ class RecordAttachment(models.Model):
 
     class Meta:
         db_table = 'record_attachments'
-        managed = False
+        managed = True
 
     @property
     def public_url(self):

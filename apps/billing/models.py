@@ -20,7 +20,7 @@ class Invoice(models.Model):
 
     class Meta:
         db_table = 'invoices'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"Invoice {self.id}"
@@ -36,7 +36,7 @@ class Payment(models.Model):
 
     class Meta:
         db_table = 'payments'
-        managed = False
+        managed = True
 
     def __str__(self):
         return f"Payment {self.id}"
