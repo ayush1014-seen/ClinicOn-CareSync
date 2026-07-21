@@ -42,22 +42,26 @@ CSRF_TRUSTED_ORIGINS = os.getenv(
     ""
 ).split(",")
 
-
 INSTALLED_APPS = [
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.staticfiles',
-    'rest_framework',
-    'apps.api',
-    'apps.accounts',
-    'apps.departments',
-    'apps.doctors',
-    'apps.patients',
-    'apps.appointments',
-    'apps.records',
-    'apps.prescriptions',
-    'apps.billing',
-    'apps.facilities',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+
+    "rest_framework",
+
+    "apps.api",
+    "apps.accounts",
+    "apps.departments",
+    "apps.doctors",
+    "apps.patients",
+    "apps.appointments",
+    "apps.records",
+    "apps.prescriptions",
+    "apps.billing",
+    "apps.facilities",
 ]
 
 MIDDLEWARE = [
