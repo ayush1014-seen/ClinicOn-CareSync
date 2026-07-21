@@ -31,7 +31,8 @@ def env_list(key, default=''):
 load_env_file(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'clinicon-caresync-dev-key')
-DEBUG = env_bool('DEBUG', True)ALLOWED_HOSTS = os.getenv(
+DEBUG = env_bool('DEBUG', True)
+ALLOWED_HOSTS = os.getenv(
     "ALLOWED_HOSTS",
     "127.0.0.1,localhost"
 ).split(",")
