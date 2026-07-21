@@ -31,10 +31,15 @@ def env_list(key, default=''):
 load_env_file(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'clinicon-caresync-dev-key')
-DEBUG = env_bool('DEBUG', True)
-ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '*') or ['*']
+DEBUG = env_bool('DEBUG', True)ALLOWED_HOSTS = os.getenv(
+    "ALLOWED_HOSTS",
+    "127.0.0.1,localhost"
+).split(",")
 APP_BASE_URL = os.getenv('APP_BASE_URL', 'http://127.0.0.1:8000')
-CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', '')
+CSRF_TRUSTED_ORIGINS = os.getenv(
+    "CSRF_TRUSTED_ORIGINS",
+    ""
+).split(",")
 
 
 INSTALLED_APPS = [
