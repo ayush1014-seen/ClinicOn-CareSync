@@ -2,236 +2,229 @@
 
 # 🏥 ClinicOn CareSync
 
-### Modern Hospital Management System built with Django
+### Modern Hospital & Clinic Management System
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Django-5.2-darkgreen?style=for-the-badge&logo=django">
-  <img src="https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python">
-  <img src="https://img.shields.io/badge/PostgreSQL-Neon-336791?style=for-the-badge&logo=postgresql">
-  <img src="https://img.shields.io/badge/Render-Deployed-46E3B7?style=for-the-badge&logo=render">
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge">
+A secure, scalable, and responsive healthcare management platform built with **Django**, **PostgreSQL**, and modern frontend technologies to streamline hospital operations, patient management, appointment scheduling, electronic medical records, prescriptions, and billing.
+
+<p>
+
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Visit_Now-success?style=for-the-badge)](https://clinicon-caresync.onrender.com/)
+[![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=for-the-badge&logo=python&logoColor=white)]
+[![Django](https://img.shields.io/badge/Django-5.x-092E20?style=for-the-badge&logo=django&logoColor=white)]
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-336791?style=for-the-badge&logo=postgresql&logoColor=white)]
+
 </p>
-
-### 🚀 Live Demo
-
-### 🌐 https://clinicon-caresync.onrender.com/
-
----
-
-A complete Hospital Management System designed for hospitals, clinics, doctors, patients, and administrators.
-
-Built with **Django + PostgreSQL + HTML + CSS + JavaScript** using a clean, modern UI and secure backend architecture.
 
 </div>
 
 ---
 
-# ✨ Features
+# 🌐 Live Application
 
-## 👨‍⚕️ Doctor Module
-
-- Doctor Registration
-- Doctor Dashboard
-- Manage Appointments
-- View Patients
-- Upload Medical Records
-- Create Prescriptions
-- Profile Management
+### 🚀 https://clinicon-caresync.onrender.com/
 
 ---
 
-## 👤 Patient Module
+# 📖 About
 
-- Patient Registration
-- Secure Login
-- Book Appointment
-- Cancel Appointment
-- View Doctors
-- View Prescriptions
-- Download Medical Records
-- Invoice History
+ClinicOn CareSync is a complete healthcare management solution designed to digitize and simplify hospital workflows.
+
+The system provides dedicated dashboards for administrators, doctors, and patients while managing appointments, prescriptions, billing, medical records, departments, hospital rooms, and user authentication within a secure environment.
+
+The application follows Django best practices with modular architecture, responsive UI, secure authentication, and PostgreSQL database support.
 
 ---
 
-## 🏥 Administrator Module
+# ✨ Core Features
 
-- Dashboard Analytics
-- Approve Doctors
-- Manage Patients
-- Manage Departments
-- Manage Rooms
-- Appointment Management
-- Billing Management
-- Hospital Statistics
+## 👨‍⚕️ Doctor Management
+
+- Doctor registration
+- Approval workflow
+- Doctor profiles
+- Department assignment
+- Availability management
+- Patient consultation history
+
+---
+
+## 👤 Patient Management
+
+- Patient registration
+- Personal profiles
+- Appointment booking
+- Medical history
+- Prescription access
+- Billing records
 
 ---
 
 ## 📅 Appointment System
 
-- Real-time Appointment Booking
-- Doctor Availability
-- Appointment Status
-- Pending
-- Confirmed
-- Completed
-- Cancelled
+- Book appointments
+- Doctor scheduling
+- Appointment approval
+- Status tracking
+- Cancellation support
+- Completed appointment history
+
+---
+
+## 🩺 Medical Records
+
+- Digital health records
+- Upload medical reports
+- Download attachments
+- Patient history
+- Secure storage
+
+---
+
+## 💊 Prescription Management
+
+- Create prescriptions
+- Medicine details
+- Printable prescriptions
+- PDF generation
 
 ---
 
 ## 💳 Billing System
 
-- Invoice Generation
-- Payment Tracking
-- Printable Bills
-- PDF Invoice
+- Invoice generation
+- Printable invoices
+- Payment records
+- Billing history
 
 ---
 
-## 📄 Prescription System
+## 🏥 Hospital Administration
 
-- Digital Prescription
-- Print Prescription
-- PDF Download
-- Medicine Details
-
----
-
-## 📂 Medical Records
-
-- Upload Reports
-- Download Attachments
-- Patient History
-- Diagnosis Records
+- Department management
+- Hospital room management
+- Doctor approval requests
+- Patient management
+- Dashboard analytics
 
 ---
 
-# 🖥️ Technology Stack
+## 🔐 Authentication
 
-| Technology | Usage |
-|------------|-------|
-| Django | Backend Framework |
-| Python | Programming Language |
-| PostgreSQL (Neon) | Database |
-| HTML5 | Frontend |
-| CSS3 | Styling |
-| JavaScript | Client Side |
-| Django ORM | Database ORM |
-| WhiteNoise | Static Files |
-| Gunicorn | Production Server |
-| Render | Deployment |
+- Secure Login
+- Registration
+- Password Reset
+- Role-based Authorization
+- Session Management
 
 ---
 
-# 📁 Project Structure
+# 💻 Technology Stack
+
+## Backend
+
+- Python
+- Django
+- Django REST Framework
+- Gunicorn
+- WhiteNoise
+
+## Frontend
+
+- HTML5
+- CSS3
+- JavaScript
+- Responsive UI
+- Modern Animations
+
+## Database
+
+- PostgreSQL (Neon)
+- SQLite (Development)
+
+## Deployment
+
+- Render
+- Neon PostgreSQL
+
+---
+
+# 📂 Project Structure
 
 ```
-ClinicOn-CareSync/
-
+ClinicOn-CareSync
 │
 ├── apps/
 │   ├── accounts/
-│   ├── doctors/
-│   ├── patients/
 │   ├── appointments/
 │   ├── billing/
+│   ├── departments/
+│   ├── doctors/
+│   ├── patients/
 │   ├── prescriptions/
 │   ├── records/
-│   ├── departments/
 │   └── api/
-│
-├── frontend/
-│   ├── assets/
-│   │    ├── css/
-│   │    └── js/
-│   └── templates/
 │
 ├── clinicon_caresync/
 │
+├── frontend/
+│   ├── assets/
+│   ├── templates/
+│   └── partials/
+│
 ├── media/
-│
 ├── staticfiles/
-│
+├── requirements.txt
 ├── manage.py
-│
-└── requirements.txt
+└── README.md
 ```
-
----
-
-# 🔐 Authentication
-
-- Login
-- Logout
-- Registration
-- Password Reset
-- JWT Authentication (API)
-- Role Based Access
-
----
-
-# 🌐 REST API
-
-Includes REST APIs for
-
-- Authentication
-- Doctors
-- Patients
-- Departments
-- Rooms
-- Appointments
-- Medical Records
-- Billing
-- Prescriptions
 
 ---
 
 # 🚀 Installation
 
-Clone repository
+## Clone Repository
 
 ```bash
-git clone https://github.com/yourusername/ClinicOn-CareSync.git
+git clone https://github.com/ayush1014-seen/ClinicOn-CareSync.git
 ```
-
-Go inside project
 
 ```bash
 cd ClinicOn-CareSync
 ```
 
-Create virtual environment
+---
+
+## Create Virtual Environment
+
+### Windows
 
 ```bash
-python -m venv venv
+python -m venv .venv
 ```
-
-Activate
-
-Windows
 
 ```bash
-venv\Scripts\activate
+.venv\Scripts\activate
 ```
 
-Linux
+---
 
-```bash
-source venv/bin/activate
-```
-
-Install dependencies
+## Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Apply migrations
+---
+
+## Apply Migrations
 
 ```bash
 python manage.py migrate
 ```
 
-Run server
+---
+
+## Run Server
 
 ```bash
 python manage.py runserver
@@ -239,83 +232,38 @@ python manage.py runserver
 
 ---
 
-# 🌍 Deployment
+# 📌 Main Modules
 
-Application deployed using
-
-- Render
-- PostgreSQL (Neon)
-- WhiteNoise
-- Gunicorn
-
-Live URL
-
-## https://clinicon-caresync.onrender.com/
-
----
-
-# 🎯 Major Functionalities
-
-✅ Doctor Registration
-
-✅ Patient Registration
-
-✅ Authentication
-
-✅ Appointment Booking
-
-✅ Appointment Approval
-
-✅ Prescription Management
-
-✅ Medical Records
-
-✅ Billing
-
-✅ Dashboard Analytics
-
-✅ PDF Printing
-
-✅ REST APIs
-
----
-
-# 📊 Database
-
-Database used
-
-**PostgreSQL (Neon Cloud)**
-
-Includes tables such as
-
-- Users
-- Doctors
-- Patients
-- Departments
-- Appointments
-- Rooms
+- Home
+- Authentication
+- Doctor Portal
+- Patient Portal
+- Admin Dashboard
+- Appointment Booking
 - Medical Records
 - Prescriptions
-- Invoices
-- Password Reset OTP
+- Billing
+- Departments
+- Hospital Rooms
+- REST API
 
 ---
 
-# 🔒 Security
+# 🔒 Security Features
 
 - CSRF Protection
 - Secure Authentication
-- Environment Variables
 - Password Hashing
-- Session Management
-- SSL Enabled
-- Secure Cookies
+- Session Protection
+- Role-Based Access Control
+- Secure PostgreSQL Connection
+- Environment Variable Configuration
 
 ---
 
 # 📱 Responsive Design
 
-The application works perfectly on
+The application is fully responsive and optimized for:
 
 - Desktop
 - Laptop
@@ -324,58 +272,41 @@ The application works perfectly on
 
 ---
 
-# 🎨 UI Features
+# 🌟 Highlights
 
-- Modern Interface
-- Smooth Animations
-- Interactive Dashboard
-- Responsive Navigation
-- Beautiful Cards
-- Clean Forms
-- Gradient Design
-- Professional Layout
-
----
-
-# 📈 Future Improvements
-
-- Email Notifications
-- Video Consultation
-- Online Payment Gateway
-- AI Health Assistant
-- SMS Notifications
-- Multi Hospital Support
-- Lab Reports
-- Pharmacy Module
+- Clean Dashboard UI
+- Professional Healthcare Design
+- Modular Django Architecture
+- PostgreSQL Database
+- REST API Integration
+- Secure Authentication
+- Responsive Layout
+- Printable Reports
+- PDF Support
+- Production Ready
 
 ---
 
 # 👨‍💻 Developer
 
-**Ayush Patel**
+## Ayush Patel
 
-Computer Engineering Student
+GitHub
 
-Full Stack Developer
-
-Python • Django • JavaScript • PostgreSQL • HTML • CSS
+https://github.com/ayush1014-seen
 
 ---
 
 # ⭐ Support
 
-If you found this project useful,
-
-please consider giving it a ⭐ on GitHub.
-
-It motivates future development.
+If you found this project useful, consider giving it a ⭐ on GitHub.
 
 ---
 
 <div align="center">
 
-## Thank You ❤️
+### ❤️ Thank you for visiting ClinicOn CareSync
 
-Made with Django & Python
+**Designed & Developed by Ayush Patel**
 
 </div>
