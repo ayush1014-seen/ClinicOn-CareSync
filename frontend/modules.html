@@ -1,29 +1,18 @@
 {% extends "base.html" %}
-
-{% block title %}Platform Modules | ClinicOn CareSync{% endblock %}
-
+{% block title %}Hospital workspaces | {{ hospital_profile.name }}{% endblock %}
 {% block content %}
-<section class="page-hero shell page-hero-split">
-  <div class="page-hero-content" data-animate>
-    <span class="page-kicker">Platform Modules</span>
-    <h1>One system, connected workspaces.</h1>
-    <p>Hospital teams, doctors, and patients work from the same care data.</p>
-    <div class="page-actions top-gap">
-      <a class="btn primary" href="/appointments/">Book Appointment</a>
-      <a class="btn ghost" href="/appointments/?auth=login#booking-zone">Open Login</a>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell feature-grid feature-grid-3">
-    {% for item in module_cards %}
-      <article class="feature-card" data-animate>
-        <span class="chip">{{ item.tag }}</span>
-        <h3>{{ item.title }}</h3>
-        <p>{{ item.description }}</p>
-      </article>
+<div class="shell page-body" data-page="modules">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> Workspaces</nav>
+  <header class="page-heading"><div><h1>Choose your workspace</h1><p>Sign in with the account you use at {{ hospital_profile.name }}.</p></div></header>
+  <div class="role-list">
+    {% for key, title, summary, glyph, path in module_cards %}
+    <a href="{{ path }}" class="role-door {{ key }}">
+      <span aria-hidden="true"></span>
+      <div><svg class="icon" aria-hidden="true"><use href="#i-{{ glyph }}"/></svg><h2>{{ title }}</h2><p>{{ summary }}</p>
+      <strong>{% if app_user.role == key %}Open dashboard{% else %}{{ key|title }} login{% endif %} <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></strong></div>
+    </a>
     {% endfor %}
   </div>
-</section>
+  <div class="account-options"><a href="/appointments/?auth=register#booking-zone">Create a patient account</a><a href="/doctor-join/">Apply for doctor access</a><a href="/password-reset/">Reset your password</a></div>
+</div>
 {% endblock %}

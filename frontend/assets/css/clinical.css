@@ -1,0 +1,117 @@
+/* Clinical workspace shares the hospital navigation and ledger primitives. */
+.workspace-page.role-doctor {
+  --brand:var(--teal);
+  --clinic-tint:color-mix(in srgb,var(--cyan-soft) 62%,white);
+}
+.role-doctor .workspace-stage .page-heading [data-clinic-caption]{max-width:58ch}
+.role-doctor .workspace-stage .rounds,.role-doctor .profile-layout{
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);align-items:start;gap:20px
+}
+.rounds-side{display:grid;gap:18px;min-width:0}
+.role-doctor .workspace-stage .desk-panel header{padding:20px 22px;gap:8px;flex-wrap:wrap}
+.role-doctor .agenda-summary{display:flex;align-items:center;gap:20px;background:var(--clinic-tint);padding:15px 22px;color:var(--brand);font-size:13px}
+.agenda-summary progress{width:auto;min-width:55px;flex:1;height:8px;border:0;border-radius:8px;overflow:hidden;background:var(--line);accent-color:var(--brand)}
+.agenda-summary progress::-webkit-progress-bar{background:var(--line)}
+.agenda-summary progress::-webkit-progress-value{background:var(--brand);border-radius:8px}
+.visit-line{display:grid;grid-template-columns:75px 1fr auto;align-items:center;padding:0 22px;gap:16px;min-height:88px}
+.visit-line+.visit-line,.token-line+.token-line{border-top:1px solid var(--rule)}
+.visit-line time{font:600 19px Outfit,system-ui;letter-spacing:-.02em}
+.visit-line time small,.visit-person small,.token-line small,.clinic-help{font:500 12px/1.45 var(--font-body);color:var(--muted)}
+.visit-person{position:relative;display:grid;align-content:center;gap:5px;padding:20px 0 20px 23px;min-width:0;height:100%;overflow-wrap:anywhere}
+.visit-person:before,.visit-person:after{position:absolute;content:"";background:var(--line);left:0;top:0;bottom:0;width:2px}
+.visit-person:after{left:-4px;top:calc(50% - 5px);border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px var(--surface-strong);border:2px solid var(--brand);height:10px;width:10px}
+.visit-line[data-state=completed] .visit-person:after{background:var(--brand)}
+.visit-person a{font-weight:700;color:var(--ink);font-size:15px}
+.visit-options{display:grid;gap:9px;justify-items:end}
+.visit-options a,.chart-actions a,.record-notes summary{font-size:13px;font-weight:700;color:var(--brand);cursor:pointer}
+.role-doctor :is(.visit-person,.visit-options,.chart-actions) a:hover,.record-notes summary:hover{text-decoration:underline;text-underline-offset:3px}
+.token-line,.clinic-links>a{display:flex;align-items:center;gap:12px;min-height:55px;padding:12px 22px;color:var(--ink);font-size:14px}
+.token-line b{font-weight:600;overflow-wrap:anywhere}
+.token-line span,.clinic-links b{background:var(--clinic-tint);color:var(--brand);font:600 15px Outfit,system-ui;padding:6px 9px;border-radius:8px}
+.token-line small,.clinic-links b{margin-left:auto}
+.clinic-links b{min-width:30px;text-align:center}
+.clinic-links .icon{color:var(--brand)}
+.clinic-links>a+a{border-top:1px solid var(--rule)}
+:is(.token-line,.clinic-links>a,.visit-line):hover{background:var(--desk-hover)}
+.role-doctor .workspace-stage .filter-grid-simple{display:flex;align-items:flex-end;gap:16px;padding:16px 20px;flex-wrap:wrap}
+.role-doctor .filter-grid-simple .field{flex:1 1 260px;min-width:0}
+.role-doctor .filter-grid-simple .filter-actions{display:flex;gap:10px}
+.role-doctor .workspace-stage .filter-grid-simple .btn{min-height:43px}
+.role-doctor .workspace-stage .queue-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.role-doctor .workspace-stage .queue-bar h2{margin:0}
+.role-doctor .queue-bar .view-choices{display:flex;max-width:100%;border-radius:11px;background:var(--surface-strong);padding:4px;border:1px solid var(--rule)}
+.role-doctor .queue-bar .view-choices button{min-height:38px;padding:8px 15px;color:var(--muted);font-weight:650;font-size:13px}
+.role-doctor .queue-bar .view-choices button[aria-pressed=true]{color:white;background:var(--brand);border-radius:8px}
+.role-doctor .queue-bar .selection-ink{display:none}
+.role-doctor .workspace-stage .ledger h2 small{font:500 13px var(--font-body);color:var(--muted);margin-left:auto}
+.role-doctor .workspace-stage .ledger .status-badge{white-space:nowrap}
+.role-doctor .workspace-stage .compact-actions{display:flex;flex-wrap:wrap;gap:8px}
+.role-doctor .workspace-stage .compact-actions .btn{min-height:36px;font-size:13px;padding:8px 12px}
+.role-doctor .workspace-stage .compact-actions .btn.ghost{color:var(--queue-call)}
+.chart-focus,.chart-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.chart-focus{justify-content:space-between;background:var(--cyan-soft);border-radius:10px;padding:14px 18px}
+.chart-focus a{padding:6px}
+.chart-actions a{display:inline-block;padding-block:6px}
+.chart-actions [data-clear-patient]{border-left:1px solid var(--line-strong);padding-left:15px}
+.record-notes{min-width:0;max-width:48ch;overflow-wrap:anywhere;margin-top:7px}
+.record-notes[open]{background:var(--bg);padding:12px;border-radius:9px}
+.record-notes summary{padding:4px 0}
+.record-notes b{display:block;font-size:12px;margin:12px 0 5px}
+.record-notes p{margin:0}
+.role-doctor .workspace-stage .editor[open]{border-color:var(--line-strong)}
+.role-doctor .workspace-stage .editor[open] summary{margin-bottom:14px}
+.role-doctor .workspace-stage .editor .stack-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.role-doctor .editor .stack-form>:is(.form-error,.field-row,.field:has(textarea),button){grid-column:1/-1}
+.role-doctor #new-record .field:has(textarea){grid-column:auto}
+.role-doctor #new-record .field:has(input[type=text]){grid-column:1/-1}
+.role-doctor #new-record textarea{min-height:115px}
+.role-doctor .editor form .field{min-width:0}
+.role-doctor .editor form :is(input,textarea,select){width:100%;min-width:0;max-width:100%}
+.role-doctor :is(.editor,.profile-layout) button[type=submit]{justify-self:start}
+.role-doctor .profile-layout>.sheet{padding:clamp(16px,2vw,30px)}
+.role-doctor .profile-layout .stack-form{display:grid;gap:20px;margin-top:20px}
+.clinician-name{background:var(--navy);padding:26px;color:var(--surface-strong)}
+.clinician-name>span{display:grid;place-items:center;background:var(--mint);color:var(--navy);border-radius:16px;width:58px;height:58px;font:600 26px Outfit,system-ui}
+.role-doctor .workspace-stage .clinician-name h2{color:inherit;margin:20px 0 6px;font-size:23px}
+.clinician-name p{margin:0;color:var(--rail-text);font-size:14px}
+.clinician-card dl{margin:0;padding:8px 20px}
+.clinician-card dl>div{display:flex;gap:12px;justify-content:space-between;padding:16px 0;flex-wrap:wrap;font-size:14px}
+.clinician-card dl>div+div{border-top:1px solid var(--rule)}
+.clinician-card dt{color:var(--muted)}
+.clinician-card dd{font-weight:650;margin:0;overflow-wrap:anywhere}
+@media(max-width:1150px){
+ .workspace-page.role-doctor .workspace-stage .rounds,.role-doctor .profile-layout{grid-template-columns:minmax(0,1fr)}
+ .rounds-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .rounds-side,.role-doctor .workspace-stage .editor .stack-form{grid-template-columns:minmax(0,1fr)}
+ .role-doctor .workspace-stage .desk-panel header{padding:16px}
+ .role-doctor .workspace-stage .filter-grid-simple{display:grid;grid-template-columns:minmax(0,1fr);padding:14px;gap:12px}
+ .role-doctor .filter-grid-simple .filter-actions .btn{flex:1}
+ .role-doctor .agenda-summary{padding:14px 16px;gap:14px;font-size:12px}
+ .visit-line{padding:0 14px;grid-template-columns:54px minmax(0,1fr);gap:0 8px;align-items:start}
+ .visit-line time{padding-top:18px;font-size:17px}
+ .visit-line time small{display:block}
+ .visit-person{padding:16px 0 10px 16px}
+ .visit-person:after{top:22px}
+ .visit-options{grid-column:2;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0 0 12px 15px;border-left:2px solid var(--line)}
+ .visit-options a{padding:8px 0}
+ .role-doctor .workspace-stage .queue-bar h2{display:none}
+ .role-doctor .queue-bar .view-choices{width:100%}
+ .role-doctor .queue-bar .view-choices button{flex:1;min-height:44px;font-size:12px;padding:6px 4px;white-space:normal}
+ .role-doctor .workspace-stage .compact-actions .btn{min-height:42px}
+ .token-line,.clinic-links>a{padding:11px 14px}
+ .chart-actions{gap:10px}
+ .role-doctor .workspace-stage .ledger h2{gap:7px}
+ .role-doctor .workspace-stage .ledger .data-table td{overflow-wrap:anywhere}
+ .role-doctor .editor .stack-form>.field-row{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+
+.role-doctor .workspace-stage .editor .stack-form{max-width:none}
+.role-doctor #new-prescription .field:has(input[name="prescription-medicine_name"]){grid-column:1/-1}
+.role-doctor .clinician-card{min-width:0;overflow-wrap:anywhere}
+.role-doctor .profile-layout>.sheet{min-width:0}
+.role-doctor .clinician-card dl{display:block}
+.role-doctor .clinician-card .clinician-name{width:100%}
+.role-doctor .agenda .desk-empty{line-height:1.65}
+.role-doctor .workspace-stage .ledger details.record-notes p{max-width:54ch}

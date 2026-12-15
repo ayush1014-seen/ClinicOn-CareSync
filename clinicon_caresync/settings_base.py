@@ -1,4 +1,4 @@
-﻿import os
+import os
 from pathlib import Path
 
 
@@ -32,15 +32,9 @@ load_env_file(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'clinicon-caresync-dev-key')
 DEBUG = env_bool('DEBUG', True)
-ALLOWED_HOSTS = os.getenv(
-    "ALLOWED_HOSTS",
-    "127.0.0.1,localhost"
-).split(",")
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '127.0.0.1,localhost')
 APP_BASE_URL = os.getenv('APP_BASE_URL', 'http://127.0.0.1:8000')
-CSRF_TRUSTED_ORIGINS = os.getenv(
-    "CSRF_TRUSTED_ORIGINS",
-    ""
-).split(",")
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -53,6 +47,7 @@ INSTALLED_APPS = [
     "rest_framework",
 
     "apps.api",
+    "apps.operations",
     "apps.accounts",
     "apps.departments",
     "apps.doctors",
@@ -69,6 +64,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
 
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "clinicon_caresync.error_pages.local_not_found",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -97,7 +93,19 @@ WSGI_APPLICATION = 'clinicon_caresync.wsgi.application'
 ASGI_APPLICATION = 'clinicon_caresync.asgi.application'
 
 DB_ENGINE = os.getenv('DB_ENGINE', 'postgres').lower()
-if DB_ENGINE in {'postgres', 'postgresql'}:
+if DB_ENGINE in {'postgres', 'postgresql'} and os.getenv('DATABASE_URL', '').strip():
+    import dj_database_url
+    from django.core.exceptions import ImproperlyConfigured
+
+    database = dj_database_url.parse(
+        os.environ['DATABASE_URL'].strip(),
+        conn_max_age=int(os.getenv('DB_CONN_MAX_AGE', '60')),
+        ssl_require=env_bool('DB_SSL_REQUIRE', not DEBUG),
+    )
+    if database['ENGINE'] != 'django.db.backends.postgresql' or not database.get('NAME'):
+        raise ImproperlyConfigured('Set a valid PostgreSQL DATABASE_URL or use DB_NAME and DB_HOST.')
+    DATABASES = {'default': database}
+elif DB_ENGINE in {'postgres', 'postgresql'}:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -109,13 +117,18 @@ if DB_ENGINE in {'postgres', 'postgresql'}:
             'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),
         }
     }
-else:
+elif DB_ENGINE in {'sqlite', 'sqlite3'}:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db' / 'clinicon_caresync.sqlite3',
+            'OPTIONS': {'transaction_mode': 'IMMEDIATE'},
         }
     }
+
+else:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('DB_ENGINE must be sqlite or postgresql.')
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = os.getenv('TIME_ZONE', 'Asia/Kolkata')
@@ -125,7 +138,15 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'frontend' / 'assets']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+WHITENOISE_AUTOREFRESH = DEBUG
+WHITENOISE_USE_FINDERS = DEBUG
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': ('django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG else
+                    'whitenoise.storage.CompressedManifestStaticFilesStorage'),
+    },
+}
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'

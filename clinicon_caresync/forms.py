@@ -1,4 +1,6 @@
-from datetime import date, timedelta
+from datetime import date
+
+from .schedule import parse_doctor_availability, validate_visit
 
 from django import forms
 from django.contrib.auth.hashers import make_password
@@ -51,9 +53,8 @@ ROOM_TYPE_CHOICES = [
     ('Day Care', 'Day Care'),
 ]
 
-ROOM_STATUS_CHOICES = [
+NEW_ROOM_STATUS_CHOICES = [
     ('available', 'Available'),
-    ('occupied', 'Occupied'),
     ('maintenance', 'Maintenance'),
 ]
 
@@ -190,7 +191,7 @@ class DoctorRegistrationRequestForm(StyledFormMixin, forms.Form):
     license_no = forms.CharField(max_length=50)
     years_experience = forms.IntegerField(min_value=1)
     consultation_fee = forms.IntegerField(min_value=100)
-    availability = forms.CharField(max_length=120)
+    availability = forms.CharField(max_length=120, validators=[parse_doctor_availability])
     bio = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 4}))
 
     placeholders = {
@@ -283,8 +284,9 @@ class AppointmentBookingForm(StyledFormMixin, forms.Form):
         doctor_queryset = kwargs.pop('doctor_queryset', None)
         patient_profile = kwargs.pop('patient_profile', None)
         super().__init__(*args, **kwargs)
-        queryset = doctor_queryset or Doctor.objects.select_related('user', 'department').order_by('department__name', 'user__username')
-        self.fields['doctor'].queryset = queryset
+        if doctor_queryset is None:
+            doctor_queryset = Doctor.objects.select_related('user', 'department').order_by('department__name', 'user__username')
+        self.fields['doctor'].queryset = doctor_queryset.filter(user__is_active=True)
         self.fields['doctor'].label_from_instance = lambda obj: f"{obj.user.username} | {obj.department.name}"
         self.fields['doctor'].widget.attrs.setdefault('data-doctor-picker', 'true')
         self.fields['scheduled_at'].widget.attrs.setdefault('data-slot-target', 'true')
@@ -312,12 +314,9 @@ class AppointmentBookingForm(StyledFormMixin, forms.Form):
         scheduled_at = self.cleaned_data['scheduled_at']
         lead_minutes = get_system_setting_int('booking_lead_minutes', 30)
         slot_minutes = max(5, get_system_setting_int('appointment_slot_minutes', 30))
-        now = timezone.now()
-
-        if scheduled_at <= now + timedelta(minutes=lead_minutes):
-            raise forms.ValidationError(f'Please choose a time at least {lead_minutes} minutes from now.')
-        if scheduled_at.minute % slot_minutes != 0 or scheduled_at.second or scheduled_at.microsecond:
-            raise forms.ValidationError(f'Please choose a slot aligned to {slot_minutes}-minute intervals.')
+        doctor = self.cleaned_data.get('doctor')
+        if doctor:
+            validate_visit(doctor, scheduled_at, slot_minutes, lead_minutes)
         return scheduled_at
 
     def clean_date_of_birth(self):
@@ -352,7 +351,7 @@ class AdminDoctorAccountForm(StyledFormMixin, forms.Form):
     license_no = forms.CharField(max_length=50)
     years_experience = forms.IntegerField(min_value=1)
     consultation_fee = forms.IntegerField(min_value=100)
-    availability = forms.CharField(max_length=120)
+    availability = forms.CharField(max_length=120, validators=[parse_doctor_availability])
     bio = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 4}))
 
     placeholders = {
@@ -416,7 +415,7 @@ class AdminDepartmentForm(StyledFormMixin, forms.Form):
 class AdminRoomForm(StyledFormMixin, forms.Form):
     room_number = forms.CharField(max_length=10)
     room_type = forms.ChoiceField(choices=ROOM_TYPE_CHOICES)
-    status = forms.ChoiceField(choices=ROOM_STATUS_CHOICES)
+    status = forms.ChoiceField(choices=NEW_ROOM_STATUS_CHOICES)
     daily_rate = forms.IntegerField(min_value=500)
 
     placeholders = {
@@ -442,7 +441,7 @@ class AdminDoctorProfileForm(StyledFormMixin, forms.Form):
     license_no = forms.CharField(max_length=50)
     years_experience = forms.IntegerField(min_value=1)
     consultation_fee = forms.IntegerField(min_value=100)
-    availability = forms.CharField(max_length=120)
+    availability = forms.CharField(max_length=120, validators=[parse_doctor_availability])
     bio = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 4}))
     is_active = forms.BooleanField(required=False)
 
@@ -673,7 +672,7 @@ class SystemSettingsForm(StyledFormMixin, forms.Form):
 class DoctorSelfProfileForm(StyledFormMixin, forms.Form):
     email = forms.EmailField()
     phone = forms.CharField(max_length=20)
-    availability = forms.CharField(max_length=120)
+    availability = forms.CharField(max_length=120, validators=[parse_doctor_availability])
     bio = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 4}))
 
     placeholders = {
@@ -702,7 +701,11 @@ class DoctorSelfProfileForm(StyledFormMixin, forms.Form):
         return email
 
     def clean_phone(self):
-        return normalize_phone(self.cleaned_data['phone'])
+        phone = self.cleaned_data['phone']
+        # Permit an unchanged, masked contact when editing other profile fields.
+        if phone == self.instance.user.phone and 'X' in phone:
+            return phone
+        return normalize_phone(phone)
 
     def save(self):
         self.instance.user.email = self.cleaned_data['email']
@@ -773,7 +776,10 @@ class PatientSelfProfileForm(StyledFormMixin, forms.Form):
         return email
 
     def clean_phone(self):
-        return normalize_phone(self.cleaned_data['phone'])
+        phone = self.cleaned_data['phone']
+        if phone == self.instance.user.phone and 'X' in phone:
+            return phone
+        return normalize_phone(phone)
 
     def clean_date_of_birth(self):
         date_of_birth = self.cleaned_data.get('date_of_birth')
@@ -787,6 +793,8 @@ class PatientSelfProfileForm(StyledFormMixin, forms.Form):
         value = self.cleaned_data.get('emergency_contact_phone', '').strip()
         if not value:
             return ''
+        if value == self.instance.emergency_contact_phone and 'X' in value:
+            return value
         return normalize_phone(value, 'Emergency contact number')
 
     def save(self):
@@ -830,7 +838,7 @@ class DoctorRecordForm(StyledFormMixin, forms.Form):
         self.fields['patient'].queryset = patient_queryset
         self.fields['appointment'].queryset = appointment_queryset
         self.fields['patient'].label_from_instance = lambda obj: f"{obj.user.username} | {obj.user.phone}"
-        self.fields['appointment'].label_from_instance = lambda obj: f"#{obj.id} | {obj.patient.user.username} | {obj.scheduled_at.strftime('%d %b %Y %I:%M %p')}"
+        self.fields['appointment'].label_from_instance = lambda obj: f"#{obj.id} | {obj.patient.user.username} | {timezone.localtime(obj.scheduled_at).strftime('%d %b %Y %I:%M %p')}"
         self.apply_placeholders()
 
     def clean_report_file(self):

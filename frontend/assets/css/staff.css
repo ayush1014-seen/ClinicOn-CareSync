@@ -1,0 +1,32 @@
+/* Front desk and service registers */
+.role-staff .ops .ops-stats{background:white;gap:0;border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.role-staff .ops .ops-stats>*{border:0;border-radius:0;box-shadow:inset -1px 0 var(--rule);padding:18px}
+.role-staff .ops .ops-stats strong{font:600 30px Outfit,system-ui;overflow-wrap:anywhere}
+.role-staff .ops .ops-stats a[aria-current]{background:var(--cyan-soft);color:var(--brand);box-shadow:inset 0 -3px var(--brand)}
+.role-staff .ops .ops-create summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;font-weight:700;padding:14px 18px}
+.role-staff .ops .ops-create summary::-webkit-details-marker{display:none}
+.role-staff .ops .ops-create summary:before{content:'+';width:29px;height:29px;display:grid;place-items:center;background:var(--brand);color:white;border-radius:9px;font:500 20px Outfit,system-ui}
+.role-staff .ops .ops-create details[open] summary:before{content:'\2212'}
+.role-staff .ops .ops-create details[open] summary{border-bottom:1px solid var(--rule)}
+.role-staff .ops .ops-fields{padding:20px;gap:20px}
+.role-staff .ops .ops-fields .field{min-width:0}
+.role-staff .ops .ops-fields :is(input,select,textarea){max-width:100%}
+.role-staff .register-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 20px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.role-staff .register-summary span{padding:5px 10px;background:var(--bg);border-radius:7px}
+.role-staff .ops .ops-tools{padding:16px 20px}
+.role-staff .ops .ops-search .btn{background:var(--brand);color:white;padding:10px 16px}
+.role-staff .ops .ops-search .btn:hover{background:var(--navy)}
+.role-staff .ops .ops-actions button{min-height:38px}
+.role-staff .ops .ops-search .text-link{min-height:40px;display:inline-flex;align-items:center}
+.role-staff .ops .ops-rail .ops-back .icon{color:inherit}
+@media(max-width:760px){
+ .role-staff .ops .ops-stats>*{padding:14px;border-bottom:1px solid var(--rule)}
+ .role-staff .ops .ops-stats strong{font-size:24px}
+ .role-staff .ops .ops-head{display:grid;grid-template-columns:1fr}
+ .role-staff .ops .ops-head>.icon{display:none}
+ .role-staff .ops .ops-tools,.role-staff .ops .ops-fields{padding:15px}
+ .role-staff .ops .ops-search{display:flex;gap:8px;flex-wrap:wrap}
+ .role-staff .ops .ops-search input[type=search]{width:100%;flex:1 1 100%}
+ .role-staff .ops .ops-search select{flex:1 1 110px;min-width:0}
+ .role-staff .ops .ops-actions button{min-height:44px}
+}

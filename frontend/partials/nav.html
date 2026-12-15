@@ -1,81 +1,45 @@
-<nav class="nav" aria-label="Primary navigation" data-nav-root>
-  <a class="brand" href="{% if app_user %}{% if app_user.role == 'doctor' %}/dashboard/doctor/{% elif app_user.role == 'patient' %}/dashboard/patient/{% else %}/dashboard/admin/{% endif %}{% else %}/#home{% endif %}">
-    <span class="brand-mark"></span>
-    <span class="brand-copy">
-      <strong>{{ hospital_profile.name }}</strong>
-      <span>{% if app_user %}Secure Access{% else %}Care System{% endif %}</span>
-    </span>
+<nav class="nav shell" aria-label="Primary navigation" data-nav-root>
+  <a class="brand" href="/">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor"/><path d="M16 7h8v9h9v8h-9v9h-8v-9H7v-8h9Z" fill="white"/><path d="M5 20h11l2-4 4 8 2-4h11" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    <span>{{ hospital_profile.name }}</span>
   </a>
-
-  <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="primary-nav-menu" data-nav-toggle>
-    <span></span>
-    <span></span>
-    <span></span>
-  </button>
-
+  <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="primary-nav-menu" data-nav-toggle><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   <div class="nav-drawer" id="primary-nav-menu" data-nav-drawer>
-    <div class="nav-links" role="list">
-      {% if app_user %}
-        {% if app_user.role == 'doctor' %}
-          <a data-nav-link href="/dashboard/doctor/">Dashboard</a>
-          <a data-nav-link href="/dashboard/doctor/#doctor-queue">Appointments</a>
-          <a data-nav-link href="/dashboard/doctor/#doctor-records">Records</a>
-          <details class="nav-dropdown">
-            <summary>More</summary>
-            <div class="nav-dropdown-menu">
-              <a data-nav-link href="/dashboard/doctor/#doctor-prescriptions">Prescriptions</a>
-              <a data-nav-link href="/dashboard/doctor/#doctor-profile">Profile</a>
-            </div>
-          </details>
-        {% elif app_user.role == 'patient' %}
-          <a data-nav-link href="/dashboard/patient/">Dashboard</a>
-          <a data-nav-link href="/dashboard/patient/#patient-appointments">Appointments</a>
-          <a data-nav-link href="/dashboard/patient/#patient-records">Records</a>
-          <details class="nav-dropdown">
-            <summary>More</summary>
-            <div class="nav-dropdown-menu">
-              <a data-nav-link href="/dashboard/patient/#patient-prescriptions">Prescriptions</a>
-              <a data-nav-link href="/dashboard/patient/#patient-billing">Billing</a>
-              <a data-nav-link href="/dashboard/patient/#patient-profile">Profile</a>
-            </div>
-          </details>
-        {% else %}
-          <a data-nav-link href="/dashboard/admin/">Dashboard</a>
-          <a data-nav-link href="/dashboard/admin/#admin-overview">Overview</a>
-          <a data-nav-link href="/dashboard/admin/#admin-clinical">Clinical Data</a>
-          <details class="nav-dropdown">
-            <summary>Manage</summary>
-            <div class="nav-dropdown-menu">
-              <a data-nav-link href="/dashboard/admin/#doctor-accounts">Doctors</a>
-              <a data-nav-link href="/dashboard/admin/#admin-settings">Patients</a>
-              <a data-nav-link href="/dashboard/admin/#facility-admin">Facilities</a>
-              <a data-nav-link href="/dashboard/admin/#admin-billing">Billing</a>
-            </div>
-          </details>
-        {% endif %}
-      {% else %}
-        <a data-nav-link href="/#home">Home</a>
-        <a data-nav-link href="/doctors/">Doctors</a>
-        <a data-nav-link href="/departments/">Departments</a>
-        <a data-nav-link href="/facilities/">Facilities</a>
-        <a data-nav-link href="/appointments/">Appointment</a>
-        <details class="nav-dropdown">
-          <summary>Access</summary>
+    <div class="nav-links">
+      {% if app_user and area == '/dashboard/' %}
+        <button type="button" class="jump-open" hidden aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Go to section <kbd>Ctrl K</kbd></button><a class="workspace-home" href="/dashboard/">My workspace</a>
+        <a class="op-link" href="{% url 'operations' %}">{% if app_user.role == 'patient' %}My queue &amp; inbox{% else %}Operations{% endif %}</a>
+        <div class="nav-dropdown">
+          <button type="button" aria-expanded="false">Hospital <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
           <div class="nav-dropdown-menu">
-            <a data-nav-link href="/doctor-join/">Doctor Access</a>
-            <a data-nav-link href="/password-reset/">Password Reset</a>
+            <a href="/doctors/">Doctor directory</a><a href="/">Hospital home</a><a href="/departments/">Departments</a><a href="/facilities/">Facilities</a>
           </div>
-        </details>
+        </div>
+      {% else %}
+        <a data-nav-link href="/">Home</a>
+        <a data-nav-link href="/doctors/">Find a doctor</a>
+        <a data-nav-link href="/departments/">Departments</a>
+        <a data-nav-link href="/facilities/">Plan your visit</a>
       {% endif %}
     </div>
 
     <div class="nav-actions">
+      {% if app_user and area == '/dashboard/' %}
+        <a class="ops-inbox" href="{% url 'operation' 'notifications' %}" aria-label="Notifications, {{ unread_notices }} unread" title="Notifications">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 20q2 2 4 0"/></svg>
+          {% if unread_notices %}<b>{{ unread_notices }}</b>{% endif %}
+        </a>
+      {% endif %}
       {% if app_user %}
-        <span class="profile-pill">{{ app_user.username }}</span>
-        <a class="btn primary small" href="/logout/">Logout</a>
+        {% if area == '/dashboard/' %}
+          <span class="profile-pill"><span>{{ app_user.username }}</span> <b>{{ app_user.get_role_display }}</b></span>
+        {% else %}
+          <a href="/dashboard/" class="btn ghost small">{% if app_user.role == 'patient' %}My care{% else %}Dashboard{% endif %}</a>
+        {% endif %}
+        <a class="btn primary small" href="/logout/">Log out</a>
       {% else %}
-        <a class="btn ghost small" href="/appointments/?auth=login#booking-zone">Login</a>
-        <a class="btn primary small" href="/appointments/">Book Appointment</a>
+        <a class="btn ghost small" href="/login"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Patient login</a>
+        <a class="btn primary small" href="/appointments/"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Book a visit</a>
       {% endif %}
     </div>
   </div>

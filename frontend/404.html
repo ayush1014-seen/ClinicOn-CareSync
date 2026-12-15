@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Page not found | {{ hospital_profile.name }}{% endblock %}
+{% block content %}
+<section class="shell missing-route" aria-labelledby="missing-heading">
+  <svg class="lost-map" viewBox="0 0 520 424" aria-hidden="true" fill="none">
+    <defs><pattern id="blocks" width="120" height="94" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><rect width="109" height="83" rx="9" fill="currentColor" opacity=".065"/></pattern></defs>
+    <rect width="520" height="424" rx="40" fill="url(#blocks)"/>
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M72 320 L192 276 Q210 270 204 251 L174 171 Q168 152 188 146 L253 123" stroke="white" stroke-width="17"/>
+      <path d="M72 320 L192 276 Q210 270 204 251 L174 171 Q168 152 188 146 L253 123" stroke="currentColor" stroke-width="6" stroke-dasharray="7 14"/>
+      <circle cx="72" cy="320" r="17" stroke="currentColor" stroke-width="6" fill="white"/>
+      <circle cx="72" cy="320" r="6" fill="currentColor"/>
+      <path d="M249 110l22 11m-6-18-11 23" stroke="currentColor" stroke-width="6"/>
+      <ellipse cx="369" cy="267" rx="75" ry="17" fill="currentColor" opacity=".1"/>
+      <path d="M369 264C354 239 291 175 291 126A78 78 0 0 1 447 126C447 175 384 239 369 264Z" fill="currentColor"/>
+      <circle cx="369" cy="126" r="52" fill="white"/>
+      <path d="M369 101v50m-25-25h50" stroke="currentColor" stroke-width="19" stroke-linecap="butt"/>
+    </g>
+  </svg>
+  <div>
+    <span class="error-code">Error 404</span>
+    <h1 id="missing-heading">Page not found</h1>
+    <p>This link may have changed. You can return home or use one of the shortcuts below.</p>
+    <a class="btn primary" href="/">Back to home <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <nav aria-label="Helpful links">
+      <a href="/doctors/"><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg>Find a doctor</a>
+      <a href="/appointments/"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Book a visit</a>
+      <a href="{% if app_user %}/dashboard/{% else %}/login{% endif %}"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>{% if app_user %}Open my dashboard{% else %}Patient sign in{% endif %}</a>
+    </nav>
+  </div>
+</section>
+{% endblock %}

@@ -1,123 +1,316 @@
-﻿{% extends "base.html" %}
-
-{% block title %}Patient Workspace | {{ hospital_profile.name }}{% endblock %}
-
+{% extends "base.html" %}
+{% block title %}My care | {{ hospital_profile.name }}{% endblock %}
 {% block content %}
-<div class="workspace-shell shell">
-  <aside class="workspace-rail" data-animate>
-    <span class="workspace-rail-kicker">Patient</span>
-    <h2>My Care</h2>
-    <nav class="workspace-rail-nav">
-      <a href="#patient-overview">Overview</a>
-      <a href="#patient-profile">Profile</a>
-      <a href="#patient-appointments">Appointments</a>
-      <a href="#patient-records">Records</a>
-      <a href="#patient-prescriptions">Prescriptions</a>
-      <a href="#patient-billing">Billing</a>
+<div class="shell workspace-shell" data-role-page="dashboard_patient" data-workspace>
+  <aside class="workspace-rail">
+    <a class="rail-account" href="#patient-profile">
+      <span aria-hidden="true">{{ app_user.username|cut:"Dr. "|first|upper }}</span>
+      <div><strong>{{ app_user.username }}</strong><small>{{ app_user.get_role_display }}</small></div>
+      <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+    </a>
+    <h2>My care</h2>
+    <nav class="workspace-rail-nav" aria-label="My care">
+      <a href="#patient-overview"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg> Overview</a>
+      <a href="#patient-appointments"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Appointments</a>
+      <a href="#patient-team"><svg class="icon" aria-hidden="true"><use href="#i-group"/></svg> Care team</a>
+      <a href="#patient-records"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> Medical records</a>
+      <a href="#patient-prescriptions"><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg> Prescriptions</a>
+      <a href="#patient-billing"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg> Billing</a>
+      <a href="#patient-profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> My profile</a>
     </nav>
-    <div class="workspace-rail-card">
-      <div class="workspace-rail-metric"><strong>{{ pending_count }}</strong><span>Pending requests</span></div>
-      <div class="workspace-rail-metric"><strong>{{ open_invoice_count }}</strong><span>Open invoices</span></div>
+    <div class="desk-tools">
+      <a href="/dashboard/operations/reception/"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>My queue</a>
+      <a href="/dashboard/operations/notifications/"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Inbox ({{ unread_notices }})</a>
     </div>
   </aside>
-
   <div class="workspace-stage">
-    <section class="workspace-top-card" id="patient-overview" data-animate>
-      <div>
-        <span class="page-kicker">Patient Workspace</span>
-        <h1>Your appointments, reports, and billing.</h1>
+    <div class="workspace-context"><span><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg> Patient portal</span><time datetime="{% now 'Y-m-d' %}"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> {% now "l, j M Y" %}</time></div>
+    <header class="page-heading">
+      <div><h1 data-work-title>Overview</h1><p data-my-caption>Welcome, {{ patient_profile.user.username }}</p>
       </div>
-      <div class="quick-actions">
-        <a class="btn primary" href="/appointments/">Book Appointment</a>
-        <a class="btn ghost" href="#patient-records">Open Records</a>
+      <div class="page-actions"><a class="btn primary" href="/appointments/"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Book a visit</a>
+        <a class="btn ghost" href="/dashboard/operations/reception/">My queue</a>
+      </div>
+    </header>
+    <section class="workspace-pane" id="patient-overview" data-pane>
+      <div class="care-summary">
+        <article class="visit-pass">
+          <header><h2>Next appointment</h2>
+            {% if next_appointment %}<span class="status-badge" data-status="{{ next_appointment.status }}">{{ next_appointment.status|title }}</span>{% endif %}
+          </header>
+          {% if next_appointment %}
+          <div class="visit-date">
+            <time datetime="{{ next_appointment.scheduled_at|date:'c' }}">{{ next_appointment.scheduled_at|date:"j" }}<small>{{ next_appointment.scheduled_at|date:"M" }}</small></time>
+            <div><strong>{{ next_appointment.scheduled_at|date:"l, g:i A" }}</strong>
+              <p>{{ next_appointment.doctor.user.username }}</p>
+              <small>{{ next_appointment.doctor.department.name }}</small></div>
+          </div>
+          {% if next_appointment.status == 'pending' %}<p>Your doctor still needs to confirm this request.</p>{% endif %}
+          <a href="?visit_page=1#patient-appointments">View appointment details <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          {% else %}
+          <div class="visit-empty"><strong>No upcoming visits</strong><p>Compare doctors and choose an available time for your next visit.</p></div>
+          <a href="/doctors/">Find a doctor <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          {% endif %}
+        </article>
+        <article class="desk-panel my-updates">
+          <header><h2>My updates</h2><a href="/dashboard/operations/notifications/">Inbox ({{ unread_notices }})</a></header>
+          {% if latest_record %}<a href="?record_page=1#patient-records"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Latest record<small>{{ latest_record.doctor.user.username }} &middot; {{ latest_record.created_at|date:"j M Y" }}</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
+          {% if latest_rx %}<a href="?rx_page=1#patient-prescriptions"><svg class="icon" aria-hidden="true"><use href="#i-pill"/></svg><span>Latest prescription<small>{{ latest_rx.doctor.user.username }} &middot; {{ latest_rx.issued_date|date:"j M Y" }}</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
+          {% if not profile_ready %}<a href="#patient-profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>Complete your profile</a>{% endif %}
+          <a href="?invoice_page=1#patient-billing"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg><span>&#8377;{{ patient_due }} outstanding<small>{{ open_invoice_count }} open invoice{{ open_invoice_count|pluralize }}</small></span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </article>
+      </div>
+      {% for ticket in my_tokens %}
+      <a class="care-token" href="/dashboard/operations/reception/?state=today">
+        <b>Token {{ ticket.number|stringformat:"03d" }}</b><span>{{ ticket.doctor.user.username }} &middot; {{ ticket.status|title }}</span>
+        <strong>View queue <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></strong>
+      </a>
+      {% endfor %}
+      <div class="desk-links">
+        <a href="?visit_status=pending#patient-appointments"><strong>{{ pending_count }}</strong> pending</a>
+        <a href="?visit_status=confirmed#patient-appointments"><strong>{{ confirmed_count }}</strong> confirmed</a>
+        <a href="#patient-records"><strong>{{ record_count }}</strong> records</a>
+        <a href="#patient-records"><strong>{{ report_count }}</strong> reports</a>
+        <a href="#patient-prescriptions"><strong>{{ prescription_count }}</strong> prescriptions</a>
+      </div>
+      <div class="line-title"><h2>Your doctors</h2><a href="#patient-team">Full care team <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <div class="care-doctors">
+        {% for doctor in care_team|slice:":4" %}
+        <a href="#patient-team"><span>{{ doctor.user.username|cut:"Dr. "|first|upper }}</span><div><strong>{{ doctor.user.username }}</strong><small>{{ doctor.department.name }}</small></div></a>
+        {% empty %}<p>Your care team will appear after you request a visit.</p>{% endfor %}
       </div>
     </section>
-
-    <section class="panel-grid panel-grid-2">
-      <article class="story-card" data-animate>
-        <span class="chip">Patient Summary</span>
-        <h3>{{ patient_profile.user.username }}</h3>
-        <ul class="story-list top-gap">
-          <li>Phone: {{ patient_profile.user.phone }}</li>
-          <li>Blood group: {% if patient_profile.blood_group == 'N/A' %}Add in profile{% else %}{{ patient_profile.blood_group }}{% endif %}</li>
-          <li>{% if next_appointment %}Next visit: {{ next_appointment.doctor.user.username }} on {{ next_appointment.scheduled_at|date:"d M Y, h:i A" }}{% else %}No upcoming appointment right now{% endif %}</li>
-        </ul>
-      </article>
-
-      <article class="table-card" data-animate>
-        <div class="table-title">Your Care Team</div>
-        <ul class="dashboard-list">
-          {% for doctor in care_team %}<li><strong>{{ doctor.user.username }}</strong><span>{{ doctor.department.name }} · {{ doctor.specialization }}</span><span>{{ doctor.availability }}</span></li>{% empty %}<li><strong>No linked doctors yet</strong></li>{% endfor %}
-        </ul>
+    <section class="workspace-pane" id="patient-team" data-pane>
+      <div class="line-title"><h2>Your care team</h2><a href="/doctors/">Doctor directory <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <div class="my-team">
+        {% for doctor in care_team %}
+        <article class="sheet">
+          <div class="identity"><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg>
+            <h3>{{ doctor.user.username }}</h3>
+          </div>
+          <p>{{ doctor.department.name }} · {{ doctor.specialization }}</p>
+          <small><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> {{ doctor.availability }}</small>
+          {% if doctor.user.is_active %}<a class="text-link" href="/appointments/?doctor={{ doctor.id }}#booking-zone">Book a visit <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% else %}<small>Unavailable for booking</small>{% endif %}
+        </article>
+        {% empty %}<p class="empty-state">Your doctors will appear here after you request a visit.</p>{% endfor %}
+      </div>
+    </section>
+    <section class="workspace-pane" id="patient-appointments" data-pane>
+      <nav class="room-states" aria-label="Filter appointments">
+        {% for option in visit_options %}<a href="?visit_status={{ option }}#patient-appointments"{% if option == visit_status %} aria-current="true"{% endif %}>{{ option|title }}</a>{% endfor %}
+      </nav>
+      <article class="sheet ledger">
+        <h2>Appointments</h2>
+        <div class="table-scroll">
+          <table class="data-table" aria-label="Appointments">
+            <thead>
+              <tr>
+                <th scope="col">Doctor</th>
+                <th scope="col">Date and time</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in upcoming_appointments %}
+              <tr>
+                <td data-label="Doctor">
+                  <div><strong>{{ item.doctor.user.username }}</strong><small>{{ item.doctor.department.name }}</small>
+                  </div>
+                </td>
+                <td data-label="Date and time">
+                  <div>{{ item.scheduled_at|date:"d M Y, h:i A" }}<small>{{ item.reason }}</small></div>
+                </td>
+                <td data-label="Status">
+                  <div><span class="status-badge" data-status="{{ item.status|lower }}">{{ item.status|title }}</span>
+                  </div>
+                </td>
+                <td data-label="Action">
+                  <div>{% if item.status == 'pending' or item.status == 'confirmed' %}<form method="post" class="inline-form top-gap">{% csrf_token %}<input type="hidden" name="action" value="cancel_appointment" />
+                      <input type="hidden" name="appointment_id" value="{{ item.id }}" />
+                      <button class="btn ghost small" type="submit">Cancel visit</button>
+                    </form>{% elif item.doctor.user.is_active %}<a class="text-link" href="/appointments/?doctor={{ item.doctor_id }}#booking-zone">Book again</a>{% else %}Unavailable{% endif %}</div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="empty-row"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> No appointments yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "partials/pagination.html" with pages=visit_pages label="Appointments" %}
       </article>
     </section>
-
-    <section class="stats-grid stats-grid-compact">
-      <div class="stat-card" data-animate><strong data-countup="{{ pending_count }}">{{ pending_count }}</strong><span>Pending Requests</span></div>
-      <div class="stat-card" data-animate><strong data-countup="{{ confirmed_count }}">{{ confirmed_count }}</strong><span>Confirmed Visits</span></div>
-      <div class="stat-card" data-animate><strong data-countup="{{ record_count }}">{{ record_count }}</strong><span>Medical Records</span></div>
-      <div class="stat-card" data-animate><strong data-countup="{{ prescription_count }}">{{ prescription_count }}</strong><span>Prescriptions</span></div>
-      <div class="stat-card" data-animate><strong data-countup="{{ report_count }}">{{ report_count }}</strong><span>Reports</span></div>
-      <div class="stat-card" data-animate><strong data-countup="{{ open_invoice_count }}">{{ open_invoice_count }}</strong><span>Open Invoices</span></div>
+    <section class="workspace-pane" id="patient-records" data-pane>
+      <article class="sheet ledger">
+        <h2>Medical records</h2>
+        <div class="table-scroll">
+          <table class="data-table" aria-label="Medical records">
+            <thead>
+              <tr>
+                <th scope="col">Doctor</th>
+                <th scope="col">Diagnosis</th>
+                <th scope="col">Date</th>
+                <th scope="col">Reports</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in patient_records %}
+              <tr>
+                <td data-label="Doctor">
+                  <div><strong>{{ item.doctor.user.username }}</strong><small>{{ item.doctor.department.name }}</small>
+                  </div>
+                </td>
+                <td data-label="Diagnosis">
+                  <div>{{ item.diagnosis }}</div>
+                </td>
+                <td data-label="Date">
+                  <div>{{ item.created_at|date:"d M Y, h:i A" }}</div>
+                </td>
+                <td data-label="Reports">
+                  <div>{% if item.uploaded_files %}<div class="tiny-pills">{% for report in item.uploaded_files %}<a class="tiny-pill" href="{{ report.public_url }}" download>{{ report.file_name }}</a>{% endfor %}</div>{% else %}—{% endif %}</div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="empty-row"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> No medical records yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "partials/pagination.html" with pages=record_pages label="Medical records" %}
+      </article>
     </section>
-
-    <section class="dashboard-grid-2" id="patient-profile">
-      <div class="form-card" data-animate>
-        <div class="table-title">Manage Profile</div>
+    <section class="workspace-pane" id="patient-prescriptions" data-pane>
+      <article class="sheet ledger">
+        <h2>Prescriptions</h2>
+        <div class="table-scroll">
+          <table class="data-table" aria-label="Prescriptions">
+            <thead>
+              <tr>
+                <th scope="col">Doctor</th>
+                <th scope="col">Issued</th>
+                <th scope="col">Medication</th>
+                <th scope="col">Document</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in patient_prescriptions %}
+              <tr>
+                <td data-label="Doctor">
+                  <div><strong>{{ item.doctor.user.username }}</strong><small>{{ item.doctor.department.name }}</small>
+                  </div>
+                </td>
+                <td data-label="Issued">
+                  <div>{{ item.issued_date|date:"d M Y" }}<small>{{ item.notes }}</small>
+                  </div>
+                </td>
+                <td data-label="Medication">
+                  <div>
+                    <div class="tiny-pills">{% for medicine in item.medication_items %}<span class="tiny-pill">{{ medicine.medicine_name }} · {{ medicine.dosage }} · {{ medicine.frequency }}</span>{% empty %}—{% endfor %}</div>
+                  </div>
+                </td>
+                <td data-label="Document">
+                  <div><a class="text-link" href="/prescriptions/{{ item.id }}/pdf/" download><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> Download PDF</a>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="empty-row"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> No prescriptions yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "partials/pagination.html" with pages=prescription_pages label="Prescriptions" %}
+      </article>
+    </section>
+    <section class="workspace-pane" id="patient-billing" data-pane>
+      <div class="desk-links"><a href="?bill_state=open#patient-billing"><strong>&#8377;{{ patient_due }}</strong> balance due</a>
+        <a href="?bill_state=open#patient-billing"><strong>{{ open_invoice_count }}</strong> open invoices</a>
+        <a href="?bill_state=all#patient-billing">All invoices</a></div>
+      <article class="sheet ledger">
+        <h2>{% if bills_open %}Open invoices{% else %}All invoices{% endif %}</h2>
+        <div class="table-scroll">
+          <table class="data-table" aria-label="Invoices">
+            <thead>
+              <tr>
+                <th scope="col">Invoice</th>
+                <th scope="col">Doctor</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Status</th>
+                <th scope="col">Document</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in patient_invoices %}
+              <tr>
+                <td data-label="Invoice">
+                  <div><strong>#{{ item.id }}</strong><small>{{ item.created_at|date:"d M Y" }}</small>
+                  </div>
+                </td>
+                <td data-label="Doctor">
+                  <div>{% if item.appointment %}{{ item.appointment.doctor.user.username }}{% else %}—{% endif %}</div>
+                </td>
+                <td data-label="Amount">
+                  <div><strong>&#8377;{{ item.balance }} due</strong><small>&#8377;{{ item.received }} paid of &#8377;{{ item.total_amount }}</small></div>
+                </td>
+                <td data-label="Status">
+                  <div><span class="status-badge" data-status="{{ item.status|lower }}">{{ item.status|title }}</span>
+                  </div>
+                </td>
+                <td data-label="Document">
+                  <div><a class="text-link" href="/billing/{{ item.id }}/pdf/" download><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> Download PDF</a>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="empty-row"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg> No invoices to display.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "partials/pagination.html" with pages=invoice_pages label="Invoices" %}
+      </article>
+    </section>
+    <section class="workspace-pane" id="patient-profile" data-pane>
+      <div class="sheet">
+        <h2>Personal details</h2>
         <form method="post" class="stack-form">
           {% csrf_token %}<input type="hidden" name="action" value="update_profile" />
-          <div class="field-row"><div class="field"><span>Full Name</span>{{ profile_form.full_name }}{% if profile_form.full_name.errors %}<small class="field-error">{{ profile_form.full_name.errors.0 }}</small>{% endif %}</div><div class="field"><span>Email</span>{{ profile_form.email }}{% if profile_form.email.errors %}<small class="field-error">{{ profile_form.email.errors.0 }}</small>{% endif %}</div></div>
-          <div class="field-row"><div class="field"><span>Phone</span>{{ profile_form.phone }}{% if profile_form.phone.errors %}<small class="field-error">{{ profile_form.phone.errors.0 }}</small>{% endif %}</div><div class="field"><span>Gender</span>{{ profile_form.gender }}</div></div>
-          <div class="field-row"><div class="field"><span>Date of Birth</span>{{ profile_form.date_of_birth }}</div><div class="field"><span>Blood Group</span>{{ profile_form.blood_group }}</div></div>
-          <div class="field"><span>Address</span>{{ profile_form.address }}</div>
-          <div class="field-row"><div class="field"><span>Emergency Contact</span>{{ profile_form.emergency_contact_name }}</div><div class="field"><span>Emergency Phone</span>{{ profile_form.emergency_contact_phone }}</div></div>
-          <div class="field-row"><div class="field"><span>Insurance Provider</span>{{ profile_form.insurance_provider }}</div><div class="field"><span>Insurance Number</span>{{ profile_form.insurance_number }}</div></div>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ profile_form.full_name.id_for_label }}">Full Name</label></span>{{ profile_form.full_name }}{% if profile_form.full_name.errors %}<small class="field-error">{{ profile_form.full_name.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ profile_form.email.id_for_label }}">Email</label></span>{{ profile_form.email }}{% if profile_form.email.errors %}<small class="field-error">{{ profile_form.email.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ profile_form.phone.id_for_label }}">Phone</label></span>{{ profile_form.phone }}{% if profile_form.phone.errors %}<small class="field-error">{{ profile_form.phone.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ profile_form.gender.id_for_label }}">Gender</label></span>{{ profile_form.gender }}{% if profile_form.gender.errors %}<small class="field-error">{{ profile_form.gender.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ profile_form.date_of_birth.id_for_label }}">Date of Birth</label></span>{{ profile_form.date_of_birth }}{% if profile_form.date_of_birth.errors %}<small class="field-error">{{ profile_form.date_of_birth.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ profile_form.blood_group.id_for_label }}">Blood Group</label></span>{{ profile_form.blood_group }}{% if profile_form.blood_group.errors %}<small class="field-error">{{ profile_form.blood_group.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <div class="field"><span><label for="{{ profile_form.address.id_for_label }}">Address</label></span>{{ profile_form.address }}{% if profile_form.address.errors %}<small class="field-error">{{ profile_form.address.errors.0 }}</small>{% endif %}</div>
+          <h3>Emergency contact</h3>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ profile_form.emergency_contact_name.id_for_label }}">Emergency Contact</label></span>{{ profile_form.emergency_contact_name }}{% if profile_form.emergency_contact_name.errors %}<small class="field-error">{{ profile_form.emergency_contact_name.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ profile_form.emergency_contact_phone.id_for_label }}">Emergency Phone</label></span>{{ profile_form.emergency_contact_phone }}{% if profile_form.emergency_contact_phone.errors %}<small class="field-error">{{ profile_form.emergency_contact_phone.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <h3>Insurance</h3>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ profile_form.insurance_provider.id_for_label }}">Insurance Provider</label></span>{{ profile_form.insurance_provider }}{% if profile_form.insurance_provider.errors %}<small class="field-error">{{ profile_form.insurance_provider.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ profile_form.insurance_number.id_for_label }}">Insurance Number</label></span>{{ profile_form.insurance_number }}{% if profile_form.insurance_number.errors %}<small class="field-error">{{ profile_form.insurance_number.errors.0 }}</small>{% endif %}</div>
+          </div>
           {% if profile_form.non_field_errors %}<div class="form-error">{{ profile_form.non_field_errors.0 }}</div>{% endif %}
-          <button class="btn primary" type="submit">Save Profile</button>
+          <button class="btn primary" type="submit">Save profile</button>
         </form>
       </div>
-
-      <article class="table-card" data-animate id="patient-appointments">
-        <div class="table-title">Appointments</div>
-        <ul class="dashboard-list">
-          {% for item in upcoming_appointments %}
-            <li>
-              <strong>{{ item.doctor.user.username }}</strong>
-              <span>{{ item.doctor.department.name }} · {{ item.scheduled_at|date:"d M Y, h:i A" }}</span>
-              <span>Status: {{ item.status|title }}</span>
-              {% if item.status == 'pending' or item.status == 'confirmed' %}<form method="post" class="inline-form top-gap">{% csrf_token %}<input type="hidden" name="action" value="cancel_appointment" /><input type="hidden" name="appointment_id" value="{{ item.id }}" /><button class="btn ghost small" type="submit">Cancel Appointment</button></form>{% endif %}
-            </li>
-          {% empty %}
-            <li><strong>No appointments yet</strong></li>
-          {% endfor %}
-        </ul>
-      </article>
-    </section>
-
-    <section class="dashboard-grid-2">
-      <article class="table-card" data-animate id="patient-records">
-        <div class="table-title">Medical Records</div>
-        
-        <ul class="dashboard-list">
-          {% for item in patient_records %}<li><strong>{{ item.doctor.user.username }}</strong><span>{{ item.diagnosis }}</span><span>{{ item.created_at|date:"d M Y, h:i A" }}</span>{% if item.uploaded_files %}<div class="tiny-pills">{% for report in item.uploaded_files %}<a class="tiny-pill" href="{{ report.public_url }}" download>{{ report.file_name }}</a>{% endfor %}</div>{% endif %}</li>{% empty %}<li><strong>No records yet</strong></li>{% endfor %}
-        </ul>
-      </article>
-
-      <article class="table-card" data-animate id="patient-prescriptions">
-        <div class="table-title">Prescriptions</div>
-        <ul class="dashboard-list">
-          {% for item in patient_prescriptions %}<li><strong>{{ item.doctor.user.username }}</strong><span>{{ item.issued_date|date:"d M Y" }} · {{ item.notes|default:"Medication plan shared" }}</span>{% if item.medication_items %}<div class="tiny-pills">{% for medicine in item.medication_items %}<span class="tiny-pill">{{ medicine.medicine_name }} · {{ medicine.dosage }} · {{ medicine.frequency }}</span>{% endfor %}</div>{% endif %}<span><a class="btn ghost small" href="/prescriptions/{{ item.id }}/pdf/" download>Download PDF</a></span></li>{% empty %}<li><strong>No prescriptions yet</strong></li>{% endfor %}
-        </ul>
-      </article>
-    </section>
-
-    <section class="feature-grid feature-grid-3" id="patient-billing">
-      <article class="table-card" data-animate>
-        <div class="table-title">Invoices</div>
-        <ul class="dashboard-list">
-          {% for item in patient_invoices %}<li><strong>Invoice {{ item.id }}</strong><span>{% if item.appointment %}{{ item.appointment.doctor.user.username }} · {% endif %}INR {{ item.total_amount }}</span><span>{{ item.status|title }} · {{ item.created_at|date:"d M Y" }}</span><span><a class="btn ghost small" href="/billing/{{ item.id }}/pdf/" download>Download PDF</a></span></li>{% empty %}<li><strong>No invoices yet</strong></li>{% endfor %}
-        </ul>
-      </article>
     </section>
   </div>
 </div>

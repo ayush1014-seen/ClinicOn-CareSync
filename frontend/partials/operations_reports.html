@@ -1,0 +1,26 @@
+<article class="sheet ops-trend">
+  <div class="line-title"><h2>Visits by scheduled date</h2><span>{{ start|date:"j M Y" }} &ndash; {{ end|date:"j M Y" }}</span></div>
+  <div class="ops-bars" aria-hidden="true">{% for day, count, share, amount in series %}
+    <div title="{{ day|date:'j M' }} · {{ count }} visits" style="height:{{ share }}%"></div>
+  {% endfor %}</div>
+  <p>All visit statuses are included. Collections use payment dates.</p>
+</article>
+<div class="ops-breakdown">
+  <article class="sheet"><h2>Service activity</h2>
+    {% for title, count in volumes %}<div><span>{{ title }}</span><strong>{{ count }}</strong></div>{% endfor %}
+  </article>
+  <article class="sheet"><h2>Visit outcomes</h2>
+    {% for title, count in statuses %}<div><span>{{ title|title }}</span><strong>{{ count }}</strong></div>{% empty %}<p>No visits in this period.</p>{% endfor %}
+  </article>
+  <article class="sheet"><h2>Department visits</h2>
+    {% for title, count in departments %}<div><span>{{ title }}</span><strong>{{ count }}</strong></div>{% empty %}<p>No visits in this period.</p>{% endfor %}
+  </article>
+</div>
+<details class="sheet"><summary>Daily totals</summary>
+  <div class="table-scroll"><table class="data-table" aria-label="Daily activity">
+    <thead><tr><th>Date</th><th>Scheduled visits</th><th>Collected (INR)</th></tr></thead>
+    <tbody>{% for day, count, share, amount in series %}
+      <tr><td data-label="Date">{{ day|date:"j M Y" }}</td><td data-label="Visits">{{ count }}</td><td data-label="INR">{{ amount }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</details>

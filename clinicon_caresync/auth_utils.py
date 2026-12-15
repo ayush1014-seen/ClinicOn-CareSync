@@ -1,4 +1,4 @@
-﻿from functools import wraps
+from functools import wraps
 from urllib.parse import quote
 
 from django.conf import settings
@@ -15,26 +15,37 @@ SESSION_AGE_SECONDS = getattr(settings, 'SESSION_COOKIE_AGE', 60 * 60 * 6)
 
 
 def get_role_dashboard_url(user):
-    if user.role in {'admin', 'staff'}:
+    if user.role == 'staff':
+        return '/dashboard/operations/reception/'
+    if user.role == 'admin':
         return '/dashboard/admin/'
     if user.role == 'doctor':
         return '/dashboard/doctor/'
     return '/dashboard/patient/'
 
 
+LOGIN_PATHS = {
+    'patient': '/login',
+    'doctor': '/doctor/login',
+    'admin': '/admin/login',
+    'staff': '/staff/login',
+}
+
+
 def portal_login_url(next_path=''):
-    suffix = f'&next={quote(next_path)}' if next_path else ''
-    return f'/appointments/?auth=login{suffix}'
+    role = 'patient'
+    for section, candidate in [('admin', 'admin'), ('doctor', 'doctor'), ('operations', 'staff')]:
+        if next_path.startswith(f'/dashboard/{section}/'):
+            role = candidate
+            break
+    suffix = f'?next={quote(next_path)}' if next_path else ''
+    return LOGIN_PATHS[role] + suffix
 
 
 def verify_password(raw_password, stored_password_hash):
-    if stored_password_hash == 'pbkdf2:sha256:demo':
+    if settings.DEBUG and stored_password_hash == 'pbkdf2:sha256:demo':
         return raw_password == DEMO_PASSWORD
-
-    try:
-        return check_password(raw_password, stored_password_hash)
-    except Exception:
-        return stored_password_hash == raw_password
+    return check_password(raw_password, stored_password_hash)
 
 
 def login_session_user(request, user):

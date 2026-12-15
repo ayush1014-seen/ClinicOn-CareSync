@@ -15,6 +15,23 @@ class Room(models.Model):
         db_table = 'rooms'
         managed = True
 
+    @classmethod
+    def with_occupancy(cls):
+        active = Admission.objects.filter(
+            room_id=models.OuterRef('pk'), status='admitted', discharged_at__isnull=True,
+        )
+        # Never advertise a bed with an unresolved admission discrepancy as free.
+        return cls.objects.annotate(
+            has_admission=models.Exists(active),
+        ).annotate(
+            operational_status=models.Case(
+                models.When(has_admission=True, then=models.Value('occupied')),
+                models.When(status='occupied', then=models.Value('unavailable')),
+                default=models.F('status'),
+                output_field=models.CharField(),
+            )
+        )
+
     def __str__(self):
         return self.room_number
 

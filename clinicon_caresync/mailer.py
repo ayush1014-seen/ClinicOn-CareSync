@@ -1,4 +1,6 @@
+import logging
 from html import escape
+from smtplib import SMTPException
 from urllib.parse import urljoin
 
 from django.conf import settings
@@ -104,5 +106,8 @@ def send_platform_email(subject, recipient_list, greeting, lines, summary=None, 
         reply_to=[email for email in (reply_to or []) if email],
     )
     message.attach_alternative(html_body, 'text/html')
-    message.send(fail_silently=True)
-    return True
+    try:
+        return message.send(fail_silently=False) > 0
+    except (OSError, SMTPException) as exc:
+        logging.getLogger(__name__).warning('Email delivery failed (%s)', type(exc).__name__)
+        return False

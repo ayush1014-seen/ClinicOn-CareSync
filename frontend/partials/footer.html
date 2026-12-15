@@ -1,59 +1,23 @@
-<footer class="footer">
-  <div class="shell footer-cta">
+<footer class="footer visitor-footer">
+  <div class="shell visitor-columns">
     <div>
-      <span class="footer-kicker">Connected Care</span>
-      <h2>{{ hospital_profile.name }} keeps visits, reports, and follow-up in one place.</h2>
-      <p>Booking, records, prescriptions, and billing stay connected.</p>
+      <a href="/" class="footer-brand">{{ hospital_profile.name }}</a>
+      {% if visitor.address %}<p>{{ visitor.address }}</p>{% endif %}
+      {% if visitor.phone %}<a href="tel:{{ visitor.phone }}">Reception {{ visitor.phone }}</a>{% endif %}
+      {% if visitor.email %}<a href="mailto:{{ visitor.email }}">{{ visitor.email }}</a>{% endif %}
     </div>
-    <div class="footer-cta-actions">
-      {% if app_user %}
-        <a class="btn primary" href="/dashboard/">Open Workspace</a>
-      {% else %}
-        <a class="btn primary" href="/appointments/">Book Appointment</a>
-        <a class="btn ghost" href="/doctors/">See Doctors</a>
-      {% endif %}
-    </div>
+    <nav aria-label="Find care">
+      <strong>Find care</strong>
+      <a href="/doctors/">Find a doctor</a><a href="/departments/">Departments</a>
+      <a href="/appointments/">Book a visit</a><a href="/facilities/">Plan your visit</a>
+    </nav>
+    <nav aria-label="Patient services">
+      <strong>Patient services</strong>
+      <a href="/login">My care</a>
+      <a href="/login?next=/dashboard/patient/%23patient-appointments">My appointments</a>
+      <a href="/login?next=/dashboard/patient/%23patient-records">Medical records</a>
+      <a href="/login?next=/dashboard/patient/%23patient-billing">Bills and payments</a>
+    </nav>
   </div>
-
-  <div class="shell footer-grid">
-    <div class="footer-brand-block">
-      <span class="footer-brand">{{ hospital_profile.name }}</span>
-      <p>{{ hospital_profile.tagline }} for doctors and patients.</p>
-      <div class="footer-chip-row">
-        <span class="footer-chip">{{ hospital_profile.appointment_slot_minutes }} minute slots</span>
-        <span class="footer-chip">OTP reset</span>
-        <span class="footer-chip">Email updates</span>
-      </div>
-    </div>
-
-    <div>
-      <span class="footer-title">Hospital</span>
-      <a href="/#home">Home</a>
-      <a href="/doctors/">Doctors</a>
-      <a href="/departments/">Departments</a>
-      <a href="/facilities/">Facilities</a>
-      <a href="/appointments/">Appointment Desk</a>
-    </div>
-
-    <div>
-      <span class="footer-title">Access</span>
-      <a href="/appointments/?auth=login#booking-zone">Login</a>
-      <a href="/appointments/?auth=register#booking-zone">Register</a>
-      <a href="/doctor-join/">Doctor Access</a>
-      <a href="/password-reset/">Forgot Password</a>
-    </div>
-
-    <div>
-      <span class="footer-title">Support</span>
-      <p>{{ hospital_profile.address }}</p>
-      <p>Support: {{ hospital_profile.support_phone }}</p>
-      <p>Email: {{ hospital_profile.support_email }}</p>
-      <p>Emergency: {{ hospital_profile.emergency_phone }}</p>
-    </div>
-  </div>
-
-  <div class="shell footer-bottom">
-    <span>Copyright {{ current_year }} {{ hospital_profile.name }}.</span>
-    <span>Secure hospital access.</span>
-  </div>
+  <div class="shell footer-bottom"><span>&copy; {{ current_year }} {{ hospital_profile.name }}</span><a href="#main">Back to top &uarr;</a></div>
 </footer>

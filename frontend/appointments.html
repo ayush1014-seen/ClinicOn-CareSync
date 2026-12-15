@@ -1,187 +1,213 @@
 {% extends "base.html" %}
-
 {% block title %}Appointments | {{ hospital_profile.name }}{% endblock %}
-
 {% block content %}
-<section class="page-hero shell appointment-hero">
-  <div class="page-hero-content" data-animate>
-    <span class="page-kicker">Appointment Desk</span>
-    <h1>Choose a doctor, pick a slot, and send your request.</h1>
-    <p>Login or register only when you want to confirm the booking.</p>
-    {% if selected_doctor %}
-      <div class="selected-doctor-banner top-gap">
-        <span class="chip">Selected Doctor</span>
+<div data-page="appointments" class="shell page-body appointment-page">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span aria-current="page">Appointment desk</span></nav>
+  <header class="page-heading">
+    <div><h1>{% if app_user and app_user.role != 'patient' %}Appointments{% else %}Request an appointment{% endif %}</h1>
+      <p>{% if choose_doctor %}Choose your doctor to see available times and consultation fees.{% elif not app_user %}Sign in or create a patient account to request a time.{% elif app_user.role == 'patient' %}Choose a doctor and time. Your doctor will review the request.{% else %}Manage your schedule from your dashboard.{% endif %}</p>
+    </div>
+    <div class="page-actions"><a class="btn ghost" href="/doctors/"><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg> Browse doctors</a>
+    </div>
+  </header>
+  {% if choose_doctor %}
+  <section class="book-start" id="booking-zone">
+    <div class="booking-directory">
+      <form method="get" action="/appointments/" class="start-form">
+        <label for="visit-doctor">Who would you like to see?</label>
+        <select id="visit-doctor" name="doctor" required>
+          <option value="">Choose a doctor</option>
+          {% for doc in booking_doctors %}<option value="{{ doc.pk }}">{{ doc.user.username }} &middot; {{ doc.department.name }}</option>{% endfor %}
+        </select>
+        <button class="btn primary" type="submit">See available times <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </form>
+      <p>Unsure who to choose? <a href="/departments/">Explore departments</a></p>
+    </div>
+    <aside>
+      <h2>How booking works</h2>
+      <ol><li>Choose a doctor and an available time.</li><li>Sign in or create a patient account to send your request.</li><li>Check <a href="/login?next=/dashboard/patient/%23patient-appointments">My appointments</a> for confirmation before travelling.</li></ol>
+    </aside>
+  </section>
+  {% else %}
+  <section class="split booking{% if selected_doctor and not app_user %} visitor-booking{% endif %}" id="booking-zone" data-doctor-id="{{ selected_doctor.id }}">
+    <div class="auth-panel">
+      {% if selected_doctor and not app_user %}
+      <div class="mobile-consultant">
         <strong>{{ selected_doctor.user.username }}</strong>
-        <span>{{ selected_doctor.department.name }} ? {{ selected_doctor.specialization }}</span>
+        <a class="text-link" href="#consultant-details">{% if slot_calendar %}See available times{% else %}Consultant details{% endif %} <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
       </div>
-    {% endif %}
-  </div>
-</section>
-
-<section class="section section-muted" id="booking-zone">
-  <div class="shell booking-zone-grid booking-zone-grid-balanced">
-    <div class="auth-panel" data-animate>
+      {% endif %}
       {% if app_user and app_user.role == 'patient' %}
-        <div class="form-card auth-surface-card">
-          <div class="table-title">Request Appointment</div>
-          <form method="post" class="stack-form">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="book" />
-            {% if selected_doctor %}<input type="hidden" name="selected_doctor_id" value="{{ selected_doctor.id }}" />{% endif %}
-            <div class="field"><span>Doctor</span>{{ booking_form.doctor }}{% if booking_form.doctor.errors %}<small class="field-error">{{ booking_form.doctor.errors.0 }}</small>{% endif %}</div>
-            {% if selected_doctor and slot_calendar %}
-              <div class="slot-calendar">
-                <div class="slot-calendar-head">
-                  <strong>Available Slots</strong>
-                  <span>{{ selected_doctor.availability }}</span>
-                </div>
-                <div class="slot-calendar-grid">
-                  {% for day in slot_calendar %}
-                    <div class="slot-day-card">
-                      <strong>{{ day.label }}</strong>
-                      <span>{{ day.date }}</span>
-                      <small>{{ day.open_count }} open slot{{ day.open_count|pluralize }}</small>
-                      <div class="slot-button-wrap">
-                        {% for slot in day.slots %}
-                          <button type="button" class="slot-button {% if not slot.is_available %}is-disabled{% endif %}" data-slot-value="{{ slot.value }}" {% if not slot.is_available %}disabled{% endif %}>{{ slot.label }}</button>
-                        {% endfor %}
-                      </div>
-                    </div>
+      <div class="form-card auth-surface-card">
+        <div class="table-title"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Visit details</div>
+        <ol class="booking-track"><li aria-current="step">Doctor</li><li>Time</li><li>Patient details</li></ol>
+        <form method="post" class="stack-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="book" />
+          {% if selected_doctor %}<input type="hidden" name="selected_doctor_id" value="{{ selected_doctor.id }}" />{% endif %}
+          <div class="field"><span><label for="{{ booking_form.doctor.id_for_label }}">Doctor</label></span>{{ booking_form.doctor }}{% if booking_form.doctor.errors %}<small class="field-error">{{ booking_form.doctor.errors.0 }}</small>{% endif %}</div>
+          {% if selected_doctor and slot_calendar %}
+          <div class="slot-calendar">
+            <div class="slot-calendar-head">
+              <strong>Choose a date and time</strong>
+              <span>{{ selected_doctor.availability }}</span>
+            </div>
+            <div class="slot-calendar-grid">
+              {% for day in slot_calendar %}
+              <div class="slot-day-card">
+                <strong>{{ day.label }}</strong>
+                <span>{{ day.date }}</span>
+                <small>{{ day.open_count }} open slot{{ day.open_count|pluralize }}</small>
+                <div class="slot-button-wrap">
+                  {% for slot in day.slots %}
+                  <button type="button" class="slot-button {% if not slot.is_available %}is-disabled{% endif %}" data-slot-value="{{ slot.value }}" {% if not slot.is_available %}disabled{% endif %}>{{ slot.label }}</button>
                   {% endfor %}
                 </div>
               </div>
-            {% else %}
-              <p class="tiny-note">Pick a doctor to preview slots.</p>
-            {% endif %}
-            <div class="field"><span>Date and Time</span>{{ booking_form.scheduled_at }}{% if booking_form.scheduled_at.errors %}<small class="field-error">{{ booking_form.scheduled_at.errors.0 }}</small>{% endif %}</div>
-            <div class="field"><span>Reason for Visit</span>{{ booking_form.reason }}{% if booking_form.reason.errors %}<small class="field-error">{{ booking_form.reason.errors.0 }}</small>{% endif %}</div>
-            <div class="field-row">
-              <div class="field"><span>Date of Birth</span>{{ booking_form.date_of_birth }}{% if booking_form.date_of_birth.errors %}<small class="field-error">{{ booking_form.date_of_birth.errors.0 }}</small>{% endif %}</div>
-              <div class="field"><span>Gender</span>{{ booking_form.gender }}{% if booking_form.gender.errors %}<small class="field-error">{{ booking_form.gender.errors.0 }}</small>{% endif %}</div>
-              <div class="field"><span>Blood Group</span>{{ booking_form.blood_group }}{% if booking_form.blood_group.errors %}<small class="field-error">{{ booking_form.blood_group.errors.0 }}</small>{% endif %}</div>
-            </div>
-            <div class="field"><span>Address</span>{{ booking_form.address }}{% if booking_form.address.errors %}<small class="field-error">{{ booking_form.address.errors.0 }}</small>{% endif %}</div>
-            <div class="field-row">
-              <div class="field"><span>Emergency Contact</span>{{ booking_form.emergency_contact_name }}{% if booking_form.emergency_contact_name.errors %}<small class="field-error">{{ booking_form.emergency_contact_name.errors.0 }}</small>{% endif %}</div>
-              <div class="field"><span>Emergency Phone</span>{{ booking_form.emergency_contact_phone }}{% if booking_form.emergency_contact_phone.errors %}<small class="field-error">{{ booking_form.emergency_contact_phone.errors.0 }}</small>{% endif %}</div>
-            </div>
-            <div class="field-row">
-              <div class="field"><span>Insurance Provider</span>{{ booking_form.insurance_provider }}</div>
-              <div class="field"><span>Insurance Number</span>{{ booking_form.insurance_number }}</div>
-            </div>
-            {% if booking_form.non_field_errors %}<div class="form-error">{{ booking_form.non_field_errors.0 }}</div>{% endif %}
-            <button class="btn primary" type="submit">Send Appointment Request</button>
-          </form>
-        </div>
-      {% elif app_user %}
-        <div class="story-card auth-surface-card">
-          <span class="chip">Account Active</span>
-          <h3>Your workspace is ready.</h3>
-          <a class="btn primary top-gap" href="/dashboard/">Open Workspace</a>
-        </div>
-      {% else %}
-        <div class="auth-tab-shell auth-tab-shell--enhanced">
-          <div class="tab-toggle">
-            <button type="button" class="tab-button {% if active_tab != 'register' %}is-active{% endif %}" data-auth-tab="login">Login</button>
-            <button type="button" class="tab-button {% if active_tab == 'register' %}is-active{% endif %}" data-auth-tab="register">Register</button>
-          </div>
-
-          <div class="tab-panel {% if active_tab != 'register' %}is-active{% endif %}" data-auth-panel="login">
-            <div class="form-card auth-surface-card auth-simple-card">
-              <div class="table-title">Login</div>
-              <form method="post" class="stack-form">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="login" />
-                <input type="hidden" name="next" value="{{ next_url }}" />
-                {% if selected_doctor %}<input type="hidden" name="selected_doctor_id" value="{{ selected_doctor.id }}" />{% endif %}
-                <div class="field"><span>Email or Username</span>{{ login_form.identifier }}{% if login_form.identifier.errors %}<small class="field-error">{{ login_form.identifier.errors.0 }}</small>{% endif %}</div>
-                <div class="field"><span>Password</span>{{ login_form.password }}{% if login_form.password.errors %}<small class="field-error">{{ login_form.password.errors.0 }}</small>{% endif %}</div>
-                {% if login_form.non_field_errors %}<div class="form-error">{{ login_form.non_field_errors.0 }}</div>{% endif %}
-                <button class="btn primary" type="submit">Login</button>
-              </form>
-              <div class="auth-inline-links">
-                <a href="/password-reset/">Forgot password?</a>
-                <a href="/doctor-join/">Doctor access</a>
-              </div>
-            </div>
-          </div>
-
-          <div class="tab-panel {% if active_tab == 'register' %}is-active{% endif %}" data-auth-panel="register">
-            <div class="form-card auth-surface-card auth-simple-card">
-              <div class="table-title">Register</div>
-              <form method="post" class="stack-form">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="register" />
-                {% if selected_doctor %}<input type="hidden" name="selected_doctor_id" value="{{ selected_doctor.id }}" />{% endif %}
-                <div class="field"><span>Full Name</span>{{ register_form.full_name }}{% if register_form.full_name.errors %}<small class="field-error">{{ register_form.full_name.errors.0 }}</small>{% endif %}</div>
-                <div class="field"><span>Email</span>{{ register_form.email }}{% if register_form.email.errors %}<small class="field-error">{{ register_form.email.errors.0 }}</small>{% endif %}</div>
-                <div class="field"><span>Phone</span>{{ register_form.phone }}{% if register_form.phone.errors %}<small class="field-error">{{ register_form.phone.errors.0 }}</small>{% endif %}</div>
-                <div class="field"><span>Password</span>{{ register_form.password }}{% if register_form.password.errors %}<small class="field-error">{{ register_form.password.errors.0 }}</small>{% endif %}</div>
-                {% if register_form.non_field_errors %}<div class="form-error">{{ register_form.non_field_errors.0 }}</div>{% endif %}
-                <button class="btn primary" type="submit">Create Account</button>
-              </form>
-              <div class="auth-inline-links auth-inline-links-single">
-                <a href="/appointments/?auth=login{% if selected_doctor %}&doctor={{ selected_doctor.id }}{% endif %}#booking-zone">Already registered? Login</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      {% endif %}
-    </div>
-
-    <div class="booking-info-panel auth-side-stack" data-animate>
-      {% if selected_doctor %}
-        <div class="story-card booking-side-card">
-          <span class="chip">Selected Consultant</span>
-          <h3>{{ selected_doctor.user.username }}</h3>
-          <p>{{ selected_doctor.specialization }} in {{ selected_doctor.department.name }}</p>
-          <ul class="story-list top-gap">
-            <li>Availability: {{ selected_doctor.availability }}</li>
-            <li>Experience: {{ selected_doctor.years_experience }} years</li>
-            <li>Consultation fee: INR {{ selected_doctor.consultation_fee }}</li>
-          </ul>
-        </div>
-      {% endif %}
-      {% if selected_doctor and slot_calendar and not app_user %}
-        <div class="story-card booking-side-card slot-preview-card">
-          <span class="chip">Upcoming Slots</span>
-          <h3>Next open slots.</h3>
-          <div class="slot-calendar slot-calendar-preview top-gap">
-            <div class="slot-calendar-grid">
-              {% for day in slot_calendar|slice:":4" %}
-                <div class="slot-day-card">
-                  <strong>{{ day.label }}</strong>
-                  <span>{{ day.date }}</span>
-                  <small>{{ day.open_count }} open slot{{ day.open_count|pluralize }}</small>
-                  <div class="slot-button-wrap">
-                    {% for slot in day.slots %}
-                      {% if slot.is_available %}
-                        <a class="slot-button" href="/appointments/?auth=login&doctor={{ selected_doctor.id }}#booking-zone">{{ slot.label }}</a>
-                      {% else %}
-                        <span class="slot-button is-disabled">{{ slot.label }}</span>
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                </div>
               {% endfor %}
             </div>
           </div>
+          {% else %}
+          <p class="tiny-note">{% if selected_doctor %}No times are listed for this doctor. Contact the clinic to check availability.{% else %}Pick a doctor to preview slots.{% endif %}</p>
+          {% endif %}
+          <div class="field"><span><label for="{{ booking_form.scheduled_at.id_for_label }}">Date and Time</label></span>{{ booking_form.scheduled_at }}{% if booking_form.scheduled_at.errors %}<small class="field-error">{{ booking_form.scheduled_at.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span><label for="{{ booking_form.reason.id_for_label }}">Reason for Visit</label></span>{{ booking_form.reason }}{% if booking_form.reason.errors %}<small class="field-error">{{ booking_form.reason.errors.0 }}</small>{% endif %}</div>
+          <details class="intake" {% if not intake_ready or booking_form.errors %}open{% endif %}>
+            <summary>{% if intake_ready %}Patient intake on file <small>Update personal, emergency and insurance details</small>{% else %}Complete your patient details{% endif %}</summary>
+            <div class="field-row trio">
+              <div class="field"><span><label for="{{ booking_form.date_of_birth.id_for_label }}">Date of Birth</label></span>{{ booking_form.date_of_birth }}{% if booking_form.date_of_birth.errors %}<small class="field-error">{{ booking_form.date_of_birth.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ booking_form.gender.id_for_label }}">Gender</label></span>{{ booking_form.gender }}{% if booking_form.gender.errors %}<small class="field-error">{{ booking_form.gender.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ booking_form.blood_group.id_for_label }}">Blood Group</label></span>{{ booking_form.blood_group }}{% if booking_form.blood_group.errors %}<small class="field-error">{{ booking_form.blood_group.errors.0 }}</small>{% endif %}</div>
+            </div>
+            <div class="field"><span><label for="{{ booking_form.address.id_for_label }}">Address</label></span>{{ booking_form.address }}{% if booking_form.address.errors %}<small class="field-error">{{ booking_form.address.errors.0 }}</small>{% endif %}</div>
+            <div class="field-row">
+              <div class="field"><span><label for="{{ booking_form.emergency_contact_name.id_for_label }}">Emergency Contact</label></span>{{ booking_form.emergency_contact_name }}{% if booking_form.emergency_contact_name.errors %}<small class="field-error">{{ booking_form.emergency_contact_name.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ booking_form.emergency_contact_phone.id_for_label }}">Emergency Phone</label></span>{{ booking_form.emergency_contact_phone }}{% if masked_contact %}<small class="intake-hint">The saved number is masked. Enter a complete emergency contact number to book.</small>{% endif %}{% if booking_form.emergency_contact_phone.errors %}<small class="field-error">{{ booking_form.emergency_contact_phone.errors.0 }}</small>{% endif %}</div>
+            </div>
+            <div class="field-row">
+              <div class="field"><span><label for="{{ booking_form.insurance_provider.id_for_label }}">Insurance Provider</label></span>{{ booking_form.insurance_provider }}{% if booking_form.insurance_provider.errors %}<small class="field-error">{{ booking_form.insurance_provider.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ booking_form.insurance_number.id_for_label }}">Insurance Number</label></span>{{ booking_form.insurance_number }}{% if booking_form.insurance_number.errors %}<small class="field-error">{{ booking_form.insurance_number.errors.0 }}</small>{% endif %}</div>
+            </div>
+          </details>
+          {% if booking_form.non_field_errors %}<div class="form-error">{{ booking_form.non_field_errors.0 }}</div>{% endif %}
+          <button class="btn primary" type="submit">Request appointment</button>
+        </form>
+      </div>
+      {% elif app_user %}
+      <div class="story-card auth-surface-card">
+        <span class="chip">Account Active</span>
+        <h3>You are signed in.</h3>
+        <a class="btn primary top-gap" href="/dashboard/">Open dashboard</a>
+      </div>
+      {% else %}
+      <div class="auth-tab-shell auth-tab-shell--enhanced">
+        <div class="tab-toggle">
+          <button type="button" class="tab-button {% if active_tab != 'register' %}is-active{% endif %}" data-auth-tab="login">Log in</button>
+          <button type="button" class="tab-button {% if active_tab == 'register' %}is-active{% endif %}" data-auth-tab="register">Register</button>
         </div>
-      {% endif %}
-      {% if patient_appointments %}
-        <div class="table-card mini-history">
-          <div class="table-title">Recent Requests</div>
-          <ul class="dashboard-list">
-            {% for appointment in patient_appointments %}
-              <li>
-                <strong>{{ appointment.doctor.user.username }}</strong>
-                <span>{{ appointment.scheduled_at|date:"d M Y, h:i A" }} | {{ appointment.status|title }}</span>
-              </li>
-            {% endfor %}
-          </ul>
+        <div class="tab-panel {% if active_tab != 'register' %}is-active{% endif %}" data-auth-panel="login">
+          <div class="form-card auth-surface-card auth-simple-card">
+            <h2>Patient sign in</h2><p>Sign in with your patient account to book a visit.</p>
+            <form method="post" class="stack-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="login" />
+              <input type="hidden" name="next" value="{{ next_url }}" />
+              {% if selected_doctor %}<input type="hidden" name="selected_doctor_id" value="{{ selected_doctor.id }}" />{% endif %}
+              <div class="field"><span><label for="{{ login_form.identifier.id_for_label }}">Email or Username</label></span>{{ login_form.identifier }}{% if login_form.identifier.errors %}<small class="field-error">{{ login_form.identifier.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ login_form.password.id_for_label }}">Password</label></span>{{ login_form.password }}{% if login_form.password.errors %}<small class="field-error">{{ login_form.password.errors.0 }}</small>{% endif %}</div>
+              {% if login_form.non_field_errors %}<div class="form-error">{{ login_form.non_field_errors.0 }}</div>{% endif %}
+              <button class="btn primary" type="submit">Log in</button>
+            </form>
+            <div class="auth-inline-links">
+              <a href="/password-reset/">Forgot password?</a>
+
+            </div>
+          </div>
         </div>
+        <div class="tab-panel {% if active_tab == 'register' %}is-active{% endif %}" data-auth-panel="register">
+          <div class="form-card auth-surface-card auth-simple-card">
+            <h2>Create a patient account</h2><p>Enter your contact details to start booking visits.</p>
+            <form method="post" class="stack-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="register" />
+              {% if selected_doctor %}<input type="hidden" name="selected_doctor_id" value="{{ selected_doctor.id }}" />{% endif %}
+              <div class="field"><span><label for="{{ register_form.full_name.id_for_label }}">Full Name</label></span>{{ register_form.full_name }}{% if register_form.full_name.errors %}<small class="field-error">{{ register_form.full_name.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ register_form.email.id_for_label }}">Email</label></span>{{ register_form.email }}{% if register_form.email.errors %}<small class="field-error">{{ register_form.email.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ register_form.phone.id_for_label }}">Phone</label></span>{{ register_form.phone }}{% if register_form.phone.errors %}<small class="field-error">{{ register_form.phone.errors.0 }}</small>{% endif %}</div>
+              <div class="field"><span><label for="{{ register_form.password.id_for_label }}">Password</label></span>{{ register_form.password }}{% if register_form.password.errors %}<small class="field-error">{{ register_form.password.errors.0 }}</small>{% endif %}</div>
+              {% if register_form.non_field_errors %}<div class="form-error">{{ register_form.non_field_errors.0 }}</div>{% endif %}
+              <button class="btn primary" type="submit">Create Account</button>
+            </form>
+            <div class="auth-inline-links auth-inline-links-single">
+              <a href="/appointments/?auth=login{% if selected_doctor %}&doctor={{ selected_doctor.id }}{% endif %}#booking-zone">Already registered? Login</a>
+            </div>
+          </div>
+        </div>
+      </div>
       {% endif %}
     </div>
-  </div>
-</section>
+    <div id="consultant-details" class="booking-info-panel auth-side-stack">
+      {% if not app_user and not selected_doctor %}<div class="auth-art" aria-hidden="true"></div>{% endif %}
+      {% if selected_doctor %}
+      <div class="story-card booking-side-card">
+        <div class="clinician-label"><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg> Your consultant</div>
+        <h3>{{ selected_doctor.user.username }}</h3>
+        <p>{{ selected_doctor.department.name }} · {{ selected_doctor.specialization }}</p>
+        <ul class="story-list top-gap">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> {{ selected_doctor.availability }}</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg> {{ selected_doctor.years_experience }} years of experience</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg> ₹{{ selected_doctor.consultation_fee }} per consultation</li>
+        </ul>
+      </div>
+      {% else %}
+      <div class="sheet steps appointment-guide">
+        <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+        <h2>Booking your first visit?</h2>
+        <ol><li>Compare consultants, fees and schedules.</li><li>Choose an open time and enter your reason for visiting.</li><li>Track confirmation in My appointments.</li></ol>
+        <a class="text-link" href="/doctors/">Find a doctor <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      {% endif %}
+      {% if selected_doctor and slot_calendar and not app_user %}
+      <div class="story-card booking-side-card slot-preview-card">
+        <span class="chip">Available times</span>
+        <h3>Choose a time</h3><p>Sign in to finish your request. Your doctor will confirm the request.</p>
+        <div class="slot-calendar slot-calendar-preview top-gap">
+          <div class="slot-calendar-grid">
+            {% for day in slot_calendar %}
+            <div class="slot-day-card">
+              <strong>{{ day.label }}</strong>
+              <span>{{ day.date }}</span>
+              <small>{{ day.open_count }} open slot{{ day.open_count|pluralize }}</small>
+              {% if not day.open_count %}<p>No times available on this date.</p>{% endif %}
+              <div class="slot-button-wrap">
+                {% for slot in day.slots %}
+                {% if slot.is_available %}
+                <a class="slot-button" data-preview-slot="{{ slot.value }}" href="/appointments/?auth=login&doctor={{ selected_doctor.id }}&amp;slot={{ slot.value|urlencode }}#booking-zone">{{ slot.label }}</a>
+
+                {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% if patient_appointments %}
+      <div class="table-card mini-history">
+        <div class="table-title">Recent requests</div>
+        <ul class="dashboard-list">
+          {% for appointment in patient_appointments %}
+          <li>
+          <strong>{{ appointment.doctor.user.username }}</strong>
+          <span>{{ appointment.scheduled_at|date:"d M Y, h:i A" }} <b class="status-badge" data-status="{{ appointment.status }}">{{ appointment.status|title }}</b></span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

@@ -3,10 +3,20 @@ from django.conf.urls.static import static
 from django.urls import include, path
 
 from . import views
+from apps.operations.views import workspace
 
 urlpatterns = [
+    path('dashboard/operations/', workspace, name='operations'),
+    path('dashboard/operations/<slug:area>/', workspace, name='operation'),
     path('', views.home, name='home'),
-    path('login/', views.login_view, name='login'),
+    path('login', views.login_view, {'role': 'patient'}, name='login'),
+    path('login/', views.login_view, {'role': 'patient'}),
+    path('admin/login', views.login_view, {'role': 'admin'}, name='admin_login'),
+    path('admin/login/', views.login_view, {'role': 'admin'}),
+    path('doctor/login', views.login_view, {'role': 'doctor'}, name='doctor_login'),
+    path('doctor/login/', views.login_view, {'role': 'doctor'}),
+    path('staff/login', views.login_view, {'role': 'staff'}, name='staff_login'),
+    path('staff/login/', views.login_view, {'role': 'staff'}),
     path('logout/', views.logout_view, name='logout'),
     path('password-reset/', views.password_reset_view, name='password_reset'),
     path('doctor-join/', views.doctor_join_view, name='doctor_join'),
@@ -36,3 +46,5 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+handler404 = views.page_not_found

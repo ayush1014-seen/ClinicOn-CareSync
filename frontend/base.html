@@ -1,4 +1,4 @@
-﻿{% load static %}
+{% load static %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -10,31 +10,84 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml" />
   <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  {% if not missing_page and request.path|slice:":11" == '/dashboard/' %}
+    <link rel="stylesheet" href="{% static 'css/administration.css' %}" />
+    {% if app_user.role == 'doctor' %}
+      <link rel="stylesheet" href="{% static 'css/clinical.css' %}" />
+    {% endif %}
+    {% if app_user.role == 'staff' %}<link rel="stylesheet" href="{% static 'css/staff.css' %}" />{% endif %}
+    {% if app_user.role == 'patient' %}<link rel="stylesheet" href="{% static 'css/my-care.css' %}" />{% endif %}
+  {% else %}
+    <link rel="stylesheet" href="{% static 'css/public.css' %}" />
+  {% endif %}
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body class="site-body {% if app_user %}is-signed-in role-{{ app_user.role }}{% else %}is-public{% endif %}">
-  <div class="site-gradient site-gradient-a"></div>
-  <div class="site-gradient site-gradient-b"></div>
-  {% if not app_user %}
-    <div class="utility-bar">
-      <div class="shell utility-bar-inner">
-        <span>{{ hospital_profile.address }}</span>
-        <span>Support: {{ hospital_profile.support_phone }}</span>
-        <span>Emergency: {{ hospital_profile.emergency_phone }}</span>
-      </div>
-    </div>
-  {% endif %}
+<body class="site-body {% if not missing_page and request.path|slice:":11" == '/dashboard/' %}workspace-page{% else %}public-site{% endif %} {% if app_user %}is-signed-in role-{{ app_user.role }}{% else %}is-public{% endif %}">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3H3a2 2 0 0 0-1 2q2 15 17 17a2 2 0 0 0 2-2v-4l-5-2-3 2-5-5 2-3-2-5Z"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></symbol>
+    <symbol id="i-doctor" viewBox="0 0 24 24"><path d="M5 3H3v6a5 5 0 0 0 10 0V3h-2M8 14v1a6 6 0 0 0 12 0v-3m2-2a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M2 21h20M5 21V3h14v18M9 21v-5h6v5M9 9h6m-3-3v6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 5v16m20-9v9M2 17h20M2 13h20v-1q0-3-3-3h-7v4M9 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C8 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-6 10-10 13ZM3 12h5l2-4 3 8 2-4h6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 0 1 12 0v2M4 10h16v11H4ZM12 14v3"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 6l14-4v4M3 6h18v14H3ZM21 11h-6v5h6"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><path d="M4 12 12 4a5.65 5.65 0 0 1 8 8l-8 8a5.65 5.65 0 0 1-8-8Zm4-4 8 8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9m-4 8 4 4 10-11"/></symbol>
+    <symbol id="i-group" viewBox="0 0 24 24"><path d="M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 20a8 7 0 0 1 16 0m-1-16a4 4 0 0 1 0 7m1 3q3 1 3 6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  {% with area=page_area|default:request.path|slice:":11" %}
   <header class="topbar">
     {% include "partials/nav.html" %}
   </header>
   {% if flash %}
-    <div class="flash-shell">
-      <div class="flash flash-{{ flash.kind }}">{{ flash.text }}</div>
+    <div class="flash flash-{{ flash.kind }}" role="{% if flash.kind == 'error' %}alert{% else %}status{% endif %}" aria-atomic="true">
+      <svg class="icon flash-mark" aria-hidden="true">
+        {% if flash.kind == 'success' %}<use href="#i-check"/>
+        {% elif flash.kind == 'error' %}<path d="M12 3 2 21h20L12 3ZM12 10v4m0 3v.2"/>
+        {% else %}<use href="#i-info"/>{% endif %}
+      </svg>
+      <span>{{ flash.text }}</span>
+      <button type="button" aria-label="Dismiss message"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
   {% endif %}
-  <main class="site-main">
+  <main id="main" class="site-main">
     {% block content %}{% endblock %}
   </main>
-  {% include "partials/footer.html" %}
+  {% if area != '/dashboard/' and not missing_page %}
+    {% include "partials/footer.html" %}
+  {% endif %}
+  {% endwith %}
+  {% if request.path|slice:":11" == '/dashboard/' and app_user %}
+  <dialog class="jump-menu" aria-label="Workspace navigation">
+    <div><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Go to a section…" aria-label="Search workspace sections" autofocus>
+      <button type="button" aria-label="Close navigation"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <nav aria-label="Matching sections"></nav><p hidden role="status">No matching sections</p>
+  </dialog>
+  {% endif %}
+  <dialog class="modal-dialog" aria-labelledby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-text"></h2>
+      <div class="page-actions top-gap">
+        <button class="btn ghost" value="back" autofocus>Go back</button>
+        <button class="btn danger" value="confirm">Confirm</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

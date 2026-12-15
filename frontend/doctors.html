@@ -1,108 +1,66 @@
 {% extends "base.html" %}
-
-{% block title %}Doctors | ClinicOn CareSync{% endblock %}
-
+{% block title %}Find a doctor | {{ hospital_profile.name }}{% endblock %}
 {% block content %}
-<section class="page-hero shell page-hero-split">
-  <div class="page-hero-content" data-animate>
-    <span class="page-kicker">Doctor Directory</span>
-    <h1>Find the right consultant faster.</h1>
-    <p>See department, fee, experience, and timing in one place.</p>
-    <div class="page-actions top-gap">
-      <a class="btn primary" href="/appointments/">Book Appointment</a>
-      <a class="btn ghost" href="/departments/">Browse Departments</a>
+<div data-page="doctors" class="shell page-body">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span aria-current="page">Doctor directory</span></nav>
+  <header class="page-heading directory-heading">
+    <div><h1>Find a doctor</h1><p>Compare consultation fees, experience and clinic hours.</p>
+    </div>
+    <a class="text-link" href="/departments/"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg> Browse departments</a>
+  </header>
+  <div class="directory-layout">
+  <form method="get" class="filter-card filter-grid">
+    <h2><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Refine search</h2>
+    <div class="field"><span><label for="filter-q">Name or specialty</label></span>
+      <input type="text" id="filter-q" name="q" value="{{ doctor_query }}" placeholder="Name or specialty" />
+    </div>
+    <div class="field"><span><label for="filter-department">Department</label></span><select id="filter-department" name="department">
+      <option value="">All departments</option>
+      {% for department in departments %}
+      <option value="{{ department.id }}" {% if active_department == department.id|stringformat:'s' %}selected{% endif %}>{{ department.name }}</option>
+      {% endfor %}
+      </select>
+    </div>
+    <div class="field"><span><label for="filter-sort">Sort by</label></span><select id="filter-sort" name="sort">
+      <option value="name" {% if active_sort == 'name' %}selected{% endif %}>Consultant name</option>
+      <option value="experience" {% if active_sort == 'experience' %}selected{% endif %}>Experience</option>
+      <option value="fee_low" {% if active_sort == 'fee_low' %}selected{% endif %}>Fee low to high</option>
+      <option value="fee_high" {% if active_sort == 'fee_high' %}selected{% endif %}>Fee high to low</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Search</button>
+      <a class="btn ghost" href="/doctors/">Reset</a>
+    </div>
+  </form>
+  <section class="matches">
+  <div class="line-title">
+    <h2>{{ result_count }} consultant{{ result_count|pluralize }}</h2><div class="view-choices" role="group" aria-label="Result layout" hidden>
+      <button type="button" data-layout="list" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg> List</button>
+      <button type="button" data-layout="grid" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg> Grid</button>
     </div>
   </div>
-  <div class="page-hero-aside" data-animate>
-    <div class="story-card compact-visual-card">
-      <span class="chip">Directory View</span>
-      <div class="compact-search-bar"></div>
-      <div class="compact-tag-row top-gap">
-        <span class="compact-tag is-active">All</span>
-        <span class="compact-tag">Cardio</span>
-        <span class="compact-tag">Neuro</span>
-        <span class="compact-tag">Pediatrics</span>
-      </div>
-      <div class="mini-directory-list top-gap">
-        <div><strong>{{ result_count }} consultants</strong><small>Search and book quickly</small></div>
-        <div><strong>Slot ready</strong><small>Availability links to booking</small></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section section-compact">
-  <div class="shell">
-    <form method="get" class="filter-card filter-grid" data-animate>
-      <div class="field">
-        <span>Search doctor or specialization</span>
-        <input type="text" name="q" value="{{ doctor_query }}" placeholder="Doctor name, specialization, or department" />
-      </div>
-      <div class="field">
-        <span>Department</span>
-        <select name="department">
-          <option value="">All departments</option>
-          {% for department in departments %}
-            <option value="{{ department.id }}" {% if active_department == department.id|stringformat:'s' %}selected{% endif %}>{{ department.name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="field">
-        <span>Sort by</span>
-        <select name="sort">
-          <option value="name" {% if active_sort == 'name' %}selected{% endif %}>Consultant name</option>
-          <option value="experience" {% if active_sort == 'experience' %}selected{% endif %}>Experience</option>
-          <option value="fee_low" {% if active_sort == 'fee_low' %}selected{% endif %}>Fee low to high</option>
-          <option value="fee_high" {% if active_sort == 'fee_high' %}selected{% endif %}>Fee high to low</option>
-        </select>
-      </div>
-      <div class="filter-actions">
-        <button class="btn primary" type="submit">Apply</button>
-        <a class="btn ghost" href="/doctors/">Reset</a>
-      </div>
-    </form>
-    <div class="results-head" data-animate>
-      <strong>{{ result_count }} consultant{{ result_count|pluralize }}</strong>
-      <span>matched the current filters.</span>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell doctor-grid">
+  <div class="catalog directory" data-view="list">
     {% for doctor in doctors %}
-      <article class="doctor-list-card" data-animate>
-        <div class="doctor-list-top">
-          <span class="profile-avatar">{{ doctor.user.username|slice:":2"|upper }}</span>
-          <div>
-            <strong>{{ doctor.user.username }}</strong>
-            <small>{{ doctor.department.name }}</small>
-          </div>
-          <span class="doctor-fee">INR {{ doctor.consultation_fee }}</span>
+    <article class="sheet consultant">
+      <header class="identity">
+        <span class="initials" aria-hidden="true">{% for word in doctor.user.username.split %}{% if word != "Dr." and word != "Dr" and forloop.counter <= 3 %}{{ word|first|upper }}{% endif %}{% endfor %}</span>
+        <div>
+          <h2>{% if doctor.user.username|slice:":3"|lower != "dr." and doctor.user.username|slice:":3"|lower != "dr " %}Dr. {% endif %}{{ doctor.user.username }}</h2><span class="badge">{{ doctor.department.name }}</span>
         </div>
-        <h3>{{ doctor.specialization }}</h3>
-        <p>{{ doctor.bio }}</p>
-        <div class="doctor-stack">
-          <span>Experience: {{ doctor.years_experience }} years</span>
-          <span>Availability: {{ doctor.availability }}</span>
-          <span>License: {{ doctor.license_no }}</span>
-        </div>
-        <div class="page-actions top-gap">
-          <a class="btn ghost small" href="/departments/">Department Info</a>
-          <a class="btn primary small" href="/appointments/?doctor={{ doctor.id }}#booking-zone">Book Appointment</a>
-        </div>
-      </article>
+      </header>
+      <div class="about-doctor"><h3>{{ doctor.specialization }}</h3>
+      {% if doctor.bio %}<p>{{ doctor.bio }}</p>{% endif %}
+      </div>
+      <div class="schedule"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> {{ doctor.availability|default:"Contact the clinic for timings" }}</div>
+      <dl><dt>Experience</dt><dd>{{ doctor.years_experience }} years</dd></dl>
+      <footer><span>Consultation<strong>₹{{ doctor.consultation_fee }}</strong></span><a class="btn primary small" href="/appointments/?doctor={{ doctor.id }}#booking-zone">View times <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></footer>
+    </article>
     {% empty %}
-      <article class="story-card" data-animate>
-        <span class="chip">No Match</span>
-        <h3>Try a broader search.</h3>
-        <p>No doctor matched the current filter.</p>
-        <div class="page-actions top-gap">
-          <a class="btn ghost" href="/doctors/">Reset</a>
-          <a class="btn primary" href="/departments/">Browse Departments</a>
-        </div>
-      </article>
+    <div class="empty-state directory-empty"><svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg>
+      <h2>{% if doctor_query or active_department %}No matching doctors{% else %}No doctors listed yet{% endif %}</h2>
+      {% if doctor_query or active_department %}<p>Try a different name or remove the department filter.</p><a href="/doctors/">Clear filters</a>{% else %}<p>Check back later or <a href="/facilities/">plan your visit</a>.</p>{% endif %}</div>
     {% endfor %}
   </div>
-</section>
+</section></div></div>
 {% endblock %}

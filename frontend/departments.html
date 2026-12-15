@@ -1,42 +1,35 @@
 {% extends "base.html" %}
-
-{% block title %}Specialities | ClinicOn CareSync{% endblock %}
-
+{% block title %}Clinical departments | {{ hospital_profile.name }}{% endblock %}
 {% block content %}
-<section class="page-hero shell page-hero-split">
-  <div class="page-hero-content" data-animate>
-    <span class="page-kicker">Clinical Specialities</span>
-    <h1>Departments explained in a clear way.</h1>
-    <p>See each speciality, team size, and care focus quickly.</p>
-    <div class="page-actions top-gap">
-      <a class="btn primary" href="/doctors/">See Specialists</a>
-      <a class="btn ghost" href="/appointments/">Request Consultation</a>
+<div data-page="departments" class="shell page-body">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span aria-current="page">Departments</span></nav>
+  <header class="page-heading scene scene-clinical">
+    <div><span class="scene-label">Specialist care</span><h1>Clinical departments</h1><p>Choose a specialty to see its consultants and appointment times.</p>
     </div>
-  </div>
-  <div class="page-hero-aside" data-animate>
-    <div class="story-card compact-visual-card">
-      <span class="chip">Service Map</span>
-      <div class="compact-tag-row top-gap">
-        <span class="compact-tag">Cardiology</span>
-        <span class="compact-tag">Neurology</span>
-        <span class="compact-tag">Orthopedics</span>
-        <span class="compact-tag">Pediatrics</span>
-        <span class="compact-tag">ENT</span>
-        <span class="compact-tag">Dermatology</span>
-      </div>
+    <div class="page-actions"><a class="btn ghost" href="/doctors/">All doctors</a><a class="btn primary" href="/appointments/">Request consultation</a>
     </div>
+  </header>
+  {% if department_cards %}
+  <div class="department-tools" hidden>
+    <label><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" data-dept-search aria-label="Search departments" placeholder="Search departments or services"></label>
+    <span role="status" data-dept-total>{{ department_cards|length }} departments</span>
   </div>
-</section>
-
-<section class="section">
-  <div class="shell feature-grid feature-grid-3">
+  {% endif %}
+  <div class="catalog specialties">
     {% for item in department_cards %}
-      <article class="feature-card" data-animate>
-        <span class="chip">{{ item.doctor_total }} specialist{{ item.doctor_total|pluralize }}</span>
-        <h3>{{ item.department.name }}</h3>
-        <p>{{ item.department.description }}</p>
-      </article>
+    <article class="sheet service">
+      <div class="line-title">{% with dept=item.department.name|lower %}{% if 'cardio' in dept %}<svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>{% elif 'pediatric' in dept %}<svg class="icon" aria-hidden="true"><use href="#i-group"/></svg>{% elif 'general' in dept %}<svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg>{% elif 'emergency' in dept %}<svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg>{% else %}<svg class="icon" aria-hidden="true"><use href="#i-building"/></svg>{% endif %}{% endwith %}<span class="badge">{{ item.doctor_total }} specialist{{ item.doctor_total|pluralize }}</span>
+      </div>
+      <h2>{{ item.department.name }}</h2>
+      <p>{{ item.department.description }}</p>
+      <a class="text-link" href="/doctors/?department={{ item.department.id }}">{% if item.doctor_total %}View specialists{% else %}Check directory{% endif %} <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </article>
+    {% empty %}
+    <div class="empty-state"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg>
+      <h2>Department listings are being updated</h2><a href="/appointments/">Visit the appointment desk</a>
+    </div>
     {% endfor %}
+    <p class="empty-state" data-dept-empty hidden>No matching departments. Try a different name or service.</p>
   </div>
-</section>
+</div>
 {% endblock %}

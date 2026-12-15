@@ -9,10 +9,12 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
 from django.core.files.storage import FileSystemStorage
 from django.core.paginator import Paginator
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Case, DateTimeField, F, Q, Sum, When
+from django.db.models.functions import Greatest
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -26,6 +28,8 @@ from apps.patients.models import Patient
 from apps.prescriptions.models import Prescription, PrescriptionItem
 from apps.records.models import MedicalRecord, RecordAttachment
 
+from django.core.exceptions import ValidationError
+from .schedule import daily_slots, parse_doctor_availability
 from .mailer import send_platform_email
 from .pdf_service import build_invoice_pdf, build_prescription_pdf
 from .services import appointment_service
@@ -42,11 +46,12 @@ from .auth_utils import (
     login_required,
     login_session_user,
     logout_session_user,
-    portal_login_url,
+    portal_login_url, LOGIN_PATHS,
     role_required,
     verify_password,
 )
 from .forms import (
+    SYSTEM_SETTINGS_CACHE_KEY,
     ACTIVE_BOOKING_STATUSES,
     PROFILE_PLACEHOLDER_BLOOD,
     PROFILE_PLACEHOLDER_DOB,
@@ -77,16 +82,7 @@ LOGIN_MAX_ATTEMPTS = 5
 LOGIN_LOCK_MINUTES = 5
 PROFILE_PLACEHOLDER_GENDER = 'Other'
 PROFILE_PLACEHOLDER_BLOOD = 'N/A'
-WEEKDAY_INDEX = {
-    'mon': 0,
-    'tue': 1,
-    'wed': 2,
-    'thu': 3,
-    'fri': 4,
-    'sat': 5,
-    'sun': 6,
-}
-SYSTEM_SETTINGS_CACHE_KEY = 'clinicon:system-settings:v1'
+
 HOSPITAL_PROFILE_CACHE_KEY = 'clinicon:hospital-profile:v1'
 
 
@@ -332,7 +328,7 @@ def send_registration_email(user):
             ('Support', hospital_profile['support_phone']),
         ],
         cta_label='Open Appointment Desk',
-        cta_url='/appointments/?auth=login',
+        cta_url='/login',
     )
 
 
@@ -370,7 +366,7 @@ def send_doctor_account_email(email, full_name, raw_password):
             ('Temporary password', raw_password),
         ],
         cta_label='Open Login',
-        cta_url='/appointments/?auth=login',
+        cta_url='/doctor/login',
     )
 
 
@@ -386,7 +382,7 @@ def send_doctor_request_approved_email(user):
         summary='You can now access the doctor workspace.',
         facts=[('Login email', user.email)],
         cta_label='Open Login',
-        cta_url='/appointments/?auth=login',
+        cta_url='/doctor/login',
     )
 
 
@@ -522,7 +518,7 @@ def send_password_reset_success_email(user):
         ],
         summary='Your account password has been updated.',
         cta_label='Open Login',
-        cta_url='/appointments/?auth=login',
+        cta_url=LOGIN_PATHS[user.role],
     )
 
 
@@ -538,7 +534,7 @@ def issue_password_reset_otp(user):
     PasswordResetOTP.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
     otp = f'{secrets.randbelow(1000000):06d}'
     expires_at = timezone.now() + timedelta(minutes=settings.PASSWORD_RESET_OTP_MINUTES)
-    PasswordResetOTP.objects.create(
+    token = PasswordResetOTP.objects.create(
         user=user,
         code_hash=make_password(otp),
         attempts=0,
@@ -546,7 +542,7 @@ def issue_password_reset_otp(user):
         used_at=None,
         created_at=timezone.now(),
     )
-    send_platform_email(
+    delivered = send_platform_email(
         'Password reset OTP',
         [user.email],
         f'Hello {user.username},',
@@ -558,6 +554,10 @@ def issue_password_reset_otp(user):
         highlight=otp,
         facts=[('Expiry', f'{settings.PASSWORD_RESET_OTP_MINUTES} minutes')],
     )
+    if not delivered:
+        token.used_at = timezone.now()
+        token.save(update_fields=['used_at'])
+        return False, 'We could not send the code. Please try again or contact the hospital.'
     return True, None
 
 
@@ -588,14 +588,14 @@ def build_department_cards(limit=None):
     return [
         {
             'department': department,
-            'doctor_total': Doctor.objects.filter(department=department).count(),
+            'doctor_total': Doctor.objects.filter(department=department, user__is_active=True).count(),
         }
         for department in departments
     ]
 
 
 def build_room_type_snapshot(limit=None):
-    rooms = list(Room.objects.order_by('room_number'))
+    rooms = list(Room.with_occupancy().order_by('room_number'))
     room_types = []
     for room_type in sorted({room.room_type for room in rooms}):
         matching_rooms = [room for room in rooms if room.room_type == room_type]
@@ -603,7 +603,7 @@ def build_room_type_snapshot(limit=None):
             {
                 'name': room_type,
                 'total': len(matching_rooms),
-                'available': len([room for room in matching_rooms if room.status == 'available']),
+                'available': len([room for room in matching_rooms if room.operational_status == 'available']),
             }
         )
     if limit is not None:
@@ -636,62 +636,6 @@ def build_status_bands(total_items, grouped_counts, labels):
 
 
 
-def parse_availability_days(day_text):
-    cleaned = (day_text or '').replace(' ', '').replace('.', '')
-    if not cleaned:
-        return {0, 1, 2, 3, 4, 5}
-
-    days = set()
-    for token in cleaned.split(','):
-        if not token:
-            continue
-        if '-' in token:
-            start_label, end_label = token.split('-', 1)
-            start_index = WEEKDAY_INDEX.get(start_label[:3].lower())
-            end_index = WEEKDAY_INDEX.get(end_label[:3].lower())
-            if start_index is None or end_index is None:
-                continue
-            if start_index <= end_index:
-                days.update(range(start_index, end_index + 1))
-            else:
-                days.update(range(start_index, 7))
-                days.update(range(0, end_index + 1))
-        else:
-            day_index = WEEKDAY_INDEX.get(token[:3].lower())
-            if day_index is not None:
-                days.add(day_index)
-    return days or {0, 1, 2, 3, 4, 5}
-
-
-
-def parse_doctor_availability(availability_text):
-    default_days = {0, 1, 2, 3, 4, 5}
-    default_start = datetime.strptime('09:00', '%H:%M').time()
-    default_end = datetime.strptime('17:00', '%H:%M').time()
-    if not availability_text:
-        return default_days, default_start, default_end
-
-    text_value = ' '.join(availability_text.split())
-    time_token = next((token for token in text_value.split() if ':' in token and '-' in token), '')
-    day_text = text_value.replace(time_token, '').strip() if time_token else text_value
-    weekdays = parse_availability_days(day_text)
-
-    start_time = default_start
-    end_time = default_end
-    if time_token:
-        try:
-            start_text, end_text = time_token.split('-', 1)
-            start_time = datetime.strptime(start_text, '%H:%M').time()
-            end_time = datetime.strptime(end_text, '%H:%M').time()
-        except ValueError:
-            start_time = default_start
-            end_time = default_end
-
-    if end_time <= start_time:
-        end_time = default_end
-    return weekdays, start_time, end_time
-
-
 
 def build_page_link(base_params, page_param, page_number, anchor=''):
     params = dict(base_params)
@@ -701,13 +645,13 @@ def build_page_link(base_params, page_param, page_number, anchor=''):
         params.pop(page_param, None)
     query = urlencode(params)
     suffix = f'#{anchor}' if anchor else ''
-    return f'?{query}{suffix}' if query else suffix or '#'
+    return f'?{query}{suffix}' if query else f'?{page_param}=1{suffix}'
 
 
 
 def paginate_for_template(items, request, page_param, per_page=8, anchor=''):
     params = {key: value for key, value in request.GET.items() if value and key != page_param}
-    paginator = Paginator(list(items), per_page)
+    paginator = Paginator(items, per_page)
     page_obj = paginator.get_page(request.GET.get(page_param) or 1)
     links = []
     start_page = max(1, page_obj.number - 2)
@@ -732,31 +676,30 @@ def paginate_for_template(items, request, page_param, per_page=8, anchor=''):
 
 
 def build_doctor_slot_calendar(doctor_profile, hospital_profile, day_count=10):
-    if doctor_profile is None:
+    if doctor_profile is None or not doctor_profile.user.is_active:
         return []
-
-    weekdays, start_time, end_time = parse_doctor_availability(doctor_profile.availability)
-    slot_minutes = hospital_profile['appointment_slot_minutes']
-    lead_minutes = hospital_profile['booking_lead_minutes']
-    now = timezone.localtime(timezone.now())
-    booked_slots = set(
-        Appointment.objects.filter(doctor=doctor_profile, status__in=ACTIVE_BOOKING_STATUSES).values_list('scheduled_at', flat=True)
-    )
-    booked_slots = {timezone.localtime(slot).strftime('%Y-%m-%dT%H:%M') for slot in booked_slots}
+    try:
+        schedule = parse_doctor_availability(doctor_profile.availability)
+    except ValidationError:
+        return []
+    slot_minutes = max(5, hospital_profile['appointment_slot_minutes'])
+    interval = timedelta(minutes=slot_minutes)
+    now = timezone.localtime()
+    earliest = now + timedelta(minutes=hospital_profile['booking_lead_minutes'])
+    booked_slots = list(Appointment.objects.filter(
+        doctor=doctor_profile, status__in=ACTIVE_BOOKING_STATUSES,
+        scheduled_at__gt=now - interval, scheduled_at__lt=now + timedelta(days=day_count),
+    ).values_list('scheduled_at', flat=True))
 
     calendar_days = []
-    current_date = timezone.localdate()
     for offset in range(day_count):
-        slot_date = current_date + timedelta(days=offset)
-        if slot_date.weekday() not in weekdays:
+        slot_date = now.date() + timedelta(days=offset)
+        if slot_date.weekday() not in schedule[0]:
             continue
-
-        current_slot = timezone.make_aware(datetime.combine(slot_date, start_time), timezone.get_current_timezone())
-        day_end = timezone.make_aware(datetime.combine(slot_date, end_time), timezone.get_current_timezone())
         slots = []
-        while current_slot < day_end:
-            slot_value = timezone.localtime(current_slot).strftime('%Y-%m-%dT%H:%M')
-            is_open = current_slot >= now + timedelta(minutes=lead_minutes) and slot_value not in booked_slots
+        for current_slot in daily_slots(schedule, slot_date, slot_minutes):
+            slot_value = current_slot.strftime('%Y-%m-%dT%H:%M')
+            is_open = current_slot > earliest and all(abs(current_slot - old) >= interval for old in booked_slots)
             slots.append(
                 {
                     'label': timezone.localtime(current_slot).strftime('%I:%M %p'),
@@ -764,7 +707,6 @@ def build_doctor_slot_calendar(doctor_profile, hospital_profile, day_count=10):
                     'is_available': is_open,
                 }
             )
-            current_slot += timedelta(minutes=slot_minutes)
 
         calendar_days.append(
             {
@@ -813,7 +755,7 @@ def apply_doctor_filters(queryset, search_term='', department_id='', sort_key='n
             | Q(bio__icontains=search_term)
         )
 
-    if department_id.isdigit():
+    if department_id.isascii() and department_id.isdecimal() and len(department_id) <= 10:
         queryset = queryset.filter(department_id=int(department_id))
 
     sort_map = {
@@ -825,25 +767,25 @@ def apply_doctor_filters(queryset, search_term='', department_id='', sort_key='n
     return queryset.order_by(*sort_map.get(sort_key, sort_map['name']))
 
 
-def public_summary():
-    today = timezone.localdate()
+def visitor_contacts():
+    # Do not publish the placeholder phone numbers, address or email on a new installation.
+    saved = get_system_settings_map()
     return {
-        'appointments_today': Appointment.objects.filter(scheduled_at__date=today).count(),
-        'active_admissions': Admission.objects.filter(status='admitted').count(),
-        'open_invoices': Invoice.objects.filter(status__in=['unpaid', 'partial']).count(),
-        'departments_count': Department.objects.count(),
-        'doctors_count': Doctor.objects.count(),
-        'patients_count': Patient.objects.count(),
-        'appointments_count': Appointment.objects.count(),
-        'featured_doctors': Doctor.objects.select_related('user', 'department').order_by('department__name', 'user__username')[:6],
-        'all_doctors': Doctor.objects.select_related('user', 'department').order_by('department__name', 'user__username'),
-        'department_cards': build_department_cards(),
-        'room_type_snapshot': build_room_type_snapshot(),
+        name: saved[key] for name, key in (
+            ('phone', 'support_phone'), ('email', 'support_email'), ('address', 'hospital_address')
+        ) if saved.get(key) and saved[key] != SYSTEM_SETTING_DEFAULTS.get(key)
     }
 
 
 def build_context(request, **extra):
+    unread = 0
+    viewer = get_session_user(request)
+    if viewer and request.path.startswith('/dashboard/'):
+        from apps.operations.models import Notice
+        unread = Notice.objects.filter(recipient=viewer, due__lte=timezone.now(), read_at=None).count()
     context = {
+        'unread_notices': unread,
+        'visitor': visitor_contacts(),
         'app_user': get_session_user(request),
         'flash': pop_flash(request),
         'current_year': timezone.localdate().year,
@@ -862,84 +804,54 @@ def render_page(request, template_name, context):
 
 
 def home(request):
-    summary = public_summary()
-    context = build_context(
-        request,
-        **summary,
-        hero_metrics=[
-            {'label': 'Appointments today', 'value': summary['appointments_today']},
-            {'label': 'Consultants', 'value': summary['doctors_count']},
-            {'label': 'Beds and rooms', 'value': Room.objects.count()},
-        ],
-        care_highlights=[
-            'Book care, keep reports, and review prescriptions in one place.',
-            'Consultants can track visits, records, and treatment notes clearly.',
-            'Departments, rooms, and visit updates stay connected across the hospital.',
-        ],
-        signature_programs=[
-            {
-                'tag': 'Emergency and Trauma',
-                'title': 'Reliable first response for families across Gandhinagar',
-                'description': 'Emergency care is shown as one connected path from triage to follow-up.',
-            },
-            {
-                'tag': 'Cardiac and Neuro Care',
-                'title': 'Specialty clinics that stay connected beyond a single visit',
-                'description': 'Specialty clinics stay linked so referrals and treatment notes are easier to follow.',
-            },
-            {
-                'tag': 'Women and Child Health',
-                'title': 'Comfortable support for maternity, newborn, and pediatric care',
-                'description': 'Women and child care stays connected across maternity, newborn, and pediatric support.',
-            },
-        ],
-        role_cards=[
-            {
-                'tag': 'Doctor Access',
-                'title': 'Doctors manage visits, records, and prescriptions from one desk.',
-                'description': 'Schedule, records, and treatment notes stay together.',
-            },
-            {
-                'tag': 'Patient Access',
-                'title': 'Patients can book visits and keep reports, invoices, and follow-up in one place.',
-                'description': 'Booking and follow-up stay simple on mobile and desktop.',
-            },
-        ],
-        care_flow_steps=[
-            'Browse doctors, departments, and facilities.',
-            'Pick a doctor and select an available slot.',
-            'Sign in only when you want to confirm the request.',
-            'Receive updates by email after each important step.',
-        ],
-        home_experience_cards=[
-            {
-                'tag': 'Patient Experience',
-                'title': 'Short signup, clear booking, and one place for follow-up.',
-                'description': 'Patients can browse freely and register with only the basics.',
-            },
-            {
-                'tag': 'Doctor Workflow',
-                'title': 'Appointments, diagnosis, reports, and prescriptions stay linked.',
-                'description': 'Doctors can manage schedule, diagnosis, reports, and prescriptions together.',
-            },
-            {
-                'tag': 'Hospital Services',
-                'title': 'Departments, rooms, and admissions stay easy to review.',
-                'description': 'Operations remain clear for daily care delivery.',
-            },
-        ],
-        department_preview=summary['department_cards'][:6],
-        room_type_preview=summary['room_type_snapshot'][:4],
-    )
-    return render_page(request, 'index.html', context)
+    specialties = Department.objects.filter(doctor__user__is_active=True).distinct().order_by('name')[:6]
+    return render_page(request, 'index.html', build_context(request, specialties=specialties))
 
 
-def login_view(request):
-    next_url = safe_next_url(request, request.GET.get('next'), '/dashboard/')
-    query = {'auth': 'login'}
-    if next_url:
-        query['next'] = next_url
-    return redirect(f"/appointments/?{urlencode(query)}")
+def sign_in(request, form, role):
+    if not form.is_valid():
+        return None
+    lock_minutes = get_login_lock_minutes(request)
+    if lock_minutes:
+        form.add_error(None, f'Too many login attempts. Please wait {lock_minutes} minute(s) and try again.')
+        return None
+    identifier = form.cleaned_data['identifier'].strip()
+    user = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(username__iexact=identifier).first()
+    if not user or not user.is_active or not verify_password(form.cleaned_data['password'], user.password_hash) or user.role != role:
+        record_login_failure(request)
+        form.add_error(None, f'Unable to sign in. Check your details and use the {role} portal for a {role} account.')
+        return None
+    clear_login_guard(request)
+    login_session_user(request, user)
+    record_user_event(request, user, 'login')
+    set_flash(request, 'success', f'Welcome back, {user.username}.')
+    return user
+
+
+def portal_destination(request, role):
+    target = safe_next_url(request, request.POST.get('next') or request.GET.get('next'), '')
+    allowed = [f'/dashboard/{role}/', '/dashboard/operations/', '/records/attachments/', '/prescriptions/', '/billing/']
+    if role == 'patient':
+        allowed.append('/appointments/')
+    if role == 'staff':
+        allowed.append('/dashboard/admin/')
+    return target if target.startswith(tuple(allowed)) else '/dashboard/'
+
+
+@require_http_methods(['GET', 'POST'])
+def login_view(request, role):
+    user = get_session_user(request)
+    target = portal_destination(request, role)
+    if user and user.role == role:
+        return redirect(default_post_login_path(user, target))
+    form = PortalLoginForm(request.POST if request.method == 'POST' and not user else None, prefix='login')
+    if form.is_bound:
+        signed_in = sign_in(request, form, role)
+        if signed_in:
+            return redirect(default_post_login_path(signed_in, target))
+    return render_page(request, 'portal_login.html', build_context(
+        request, role=role, login_form=form, next_url=target,
+    ))
 
 
 def logout_view(request):
@@ -948,7 +860,7 @@ def logout_view(request):
         record_user_event(request, app_user, 'logout')
     logout_session_user(request)
     set_flash(request, 'success', 'You have been signed out of ClinicOn CareSync.')
-    return redirect('/')
+    return redirect(LOGIN_PATHS.get(request.GET.get('portal'), '/'))
 
 
 def password_reset_view(request):
@@ -969,6 +881,7 @@ def password_reset_view(request):
                     if ok:
                         set_flash(request, 'success', 'If an account exists for this email, an OTP has been sent.')
                     else:
+                        otp_requested_for = ''
                         request_form.add_error(None, message)
                 else:
                     set_flash(request, 'success', 'If an account exists for this email, an OTP has been sent.')
@@ -991,13 +904,14 @@ def password_reset_view(request):
                         logout_session_user(request)
                         send_password_reset_success_email(user)
                         set_flash(request, 'success', 'Password updated successfully. Please log in with your new password.')
-                        return redirect('/appointments/?auth=login')
+                        return redirect(LOGIN_PATHS[user.role])
 
     if otp_requested_for and not otp_form.is_bound:
         otp_form = PasswordResetOTPForm(prefix='otp', initial={'email': otp_requested_for})
 
     context = build_context(
         request,
+        portal_url=LOGIN_PATHS.get(request.GET.get('portal'), '/login'),
         request_form=request_form,
         otp_form=otp_form,
         otp_requested_for=otp_requested_for,
@@ -1024,29 +938,17 @@ def doctor_join_view(request):
 
 
 def modules_view(request):
-    summary = public_summary()
-    context = build_context(
-        request,
-        **summary,
-        module_cards=[
-            {
-                'tag': 'Hospital Desk',
-                'title': 'Hospital teams manage operations, patients, and service readiness.',
-                'description': 'Operations stay visible across the working day.',
-            },
-            {
-                'tag': 'Doctor Workspace',
-                'title': 'Doctors handle appointments, records, and prescriptions.',
-                'description': 'Clinical updates stay linked to each visit.',
-            },
-            {
-                'tag': 'Patient Workspace',
-                'title': 'Patients book visits and keep reports in one place.',
-                'description': 'Visits, reports, and billing remain easy to review.',
-            },
-        ],
-    )
-    return render_page(request, 'modules.html', context)
+    # Legacy bookmarks lead to the public home without advertising internal portals.
+    return redirect('home')
+
+
+def page_not_found(request, exception=None):
+    if request.path.startswith('/api/'):
+        from django.http import JsonResponse
+        return JsonResponse({'detail': 'Not found.'}, status=404)
+    response = render_page(request, '404.html', build_context(request, missing_page=True, page_area='/'))
+    response.status_code = 404
+    return response
 
 
 def doctors_view(request):
@@ -1054,7 +956,7 @@ def doctors_view(request):
     department_id = request.GET.get('department', '').strip()
     sort_key = request.GET.get('sort', 'name').strip()
 
-    base_queryset = Doctor.objects.select_related('user', 'department')
+    base_queryset = Doctor.objects.filter(user__is_active=True).select_related('user', 'department')
     doctors = apply_doctor_filters(base_queryset, search_term=search_term, department_id=department_id, sort_key=sort_key)
 
     context = build_context(
@@ -1075,28 +977,15 @@ def departments_view(request):
 
 
 def facilities_view(request):
-    rooms = Room.objects.order_by('room_number')
-    context = build_context(
-        request,
-        rooms=rooms,
-        room_types=build_room_type_snapshot(),
-        active_admissions=Admission.objects.filter(status='admitted').count(),
-        discharged_cases=Admission.objects.filter(status='discharged').count(),
-        facility_highlights=[
-            'Emergency and monitored care areas stay easy to review.',
-            'ICU, maternity, recovery, and day-care rooms support different visits.',
-            'Room type, rate, and status stay visible for planning.',
-        ],
-    )
-    return render_page(request, 'facilities.html', context)
+    return render_page(request, 'facilities.html', build_context(request))
 
 
 def appointments_view(request):
     app_user = get_session_user(request)
     patient_profile = fetch_patient_profile(app_user)
-    doctor_queryset = Doctor.objects.select_related('user', 'department').order_by('department__name', 'user__username')
+    doctor_queryset = Doctor.objects.filter(user__is_active=True).select_related('user', 'department').order_by('department__name', 'user__username')
     selected_doctor_id = (request.POST.get('booking-doctor') or request.POST.get('selected_doctor_id') or request.GET.get('doctor') or '').strip()
-    selected_doctor = doctor_queryset.filter(id=int(selected_doctor_id)).first() if selected_doctor_id.isdigit() else None
+    selected_doctor = doctor_queryset.filter(id=int(selected_doctor_id)).first() if selected_doctor_id.isascii() and selected_doctor_id.isdecimal() and len(selected_doctor_id) <= 10 else None
     hospital_profile = build_hospital_profile()
 
     next_url = safe_next_url(request, request.POST.get('next') or request.GET.get('next'), '/appointments/')
@@ -1116,23 +1005,13 @@ def appointments_view(request):
         if action == 'login':
             active_tab = 'login'
             login_form = PortalLoginForm(request.POST, prefix='login')
-            lock_minutes = get_login_lock_minutes(request)
-            if lock_minutes:
-                login_form.add_error(None, f'Too many login attempts. Please wait {lock_minutes} minute(s) and try again.')
-            elif login_form.is_valid():
-                identifier = login_form.cleaned_data['identifier'].strip()
-                password = login_form.cleaned_data['password']
-                user = User.objects.filter(email__iexact=identifier).first() or User.objects.filter(username__iexact=identifier).first()
-                if user and user.is_active and verify_password(password, user.password_hash):
-                    clear_login_guard(request)
-                    login_session_user(request, user)
-                    record_user_event(request, user, 'login')
-                    set_flash(request, 'success', f'Welcome back, {user.username}.')
-                    if user.role == 'patient' and selected_doctor is not None:
-                        return redirect(f'/appointments/?doctor={selected_doctor.id}')
-                    return redirect(default_post_login_path(user, next_url))
-                record_login_failure(request)
-                login_form.add_error(None, 'Invalid email/name or password.')
+            if app_user:
+                return redirect(get_role_dashboard_url(app_user))
+            user = sign_in(request, login_form, 'patient')
+            if user:
+                if selected_doctor is not None:
+                    return redirect(f'/appointments/?doctor={selected_doctor.id}')
+                return redirect(default_post_login_path(user, next_url))
 
         elif action == 'register':
             active_tab = 'register'
@@ -1185,6 +1064,9 @@ def appointments_view(request):
 
     context = build_context(
         request,
+        choose_doctor=(not app_user and request.method == 'GET' and not selected_doctor
+                       and request.GET.get('auth') not in ('login', 'register')),
+        booking_doctors=doctor_queryset,
         login_form=login_form,
         register_form=register_form,
         booking_form=booking_form,
@@ -1192,7 +1074,8 @@ def appointments_view(request):
         next_url=next_url,
         patient_profile=patient_profile,
         patient_appointments=patient_appointments,
-        intake_ready=patient_profile_is_complete(patient_profile),
+        intake_ready=patient_profile_is_complete(patient_profile) and 'X' not in patient_profile.emergency_contact_phone,
+        masked_contact=bool(patient_profile and 'X' in (patient_profile.emergency_contact_phone or '')),
         selected_doctor=selected_doctor,
         slot_calendar=build_doctor_slot_calendar(selected_doctor, hospital_profile),
     )
@@ -1203,6 +1086,13 @@ def appointments_view(request):
 @login_required
 def dashboard(request):
     return redirect(get_role_dashboard_url(get_session_user(request)))
+
+
+def invoices_with_balance():
+    return Invoice.objects.annotate(
+        received=Sum('payment__amount', default=0),
+        balance=Greatest(F('total_amount') - F('received'), 0),
+    )
 
 
 @role_required('admin', 'staff')
@@ -1371,13 +1261,38 @@ def admin_dashboard(request):
         anchor='admin-requests',
     )
 
-    recent_records = attach_record_files(MedicalRecord.objects.select_related('patient__user', 'doctor__user').order_by('-created_at')[:8])
-    recent_prescriptions = attach_prescription_items(
-        Prescription.objects.select_related('patient__user', 'doctor__user').order_by('-issued_date', '-id')[:8]
-    )
-    recent_payments = Payment.objects.select_related('invoice__patient__user').order_by('-paid_at')[:8]
+    rooms = Room.with_occupancy().order_by('room_number')
+    room_count = rooms.count()
+    room_state = request.GET.get('room_state', 'all')
+    room_options = ['all', 'available', 'occupied', 'maintenance', 'unavailable']
+    if room_state not in room_options:
+        room_state = 'all'
+    visible_rooms = rooms if room_state == 'all' else rooms.filter(operational_status=room_state)
+    room_roster, room_pages = paginate_for_template(
+        visible_rooms, request, 'room_page', per_page=10, anchor='room-roster')
+    active_admissions, admission_pages = paginate_for_template(
+        Admission.objects.select_related('patient__user', 'doctor__user', 'room')
+        .filter(status='admitted', discharged_at__isnull=True).order_by('-admitted_at', '-pk'),
+        request, 'admission_page', per_page=6, anchor='active-admissions')
+    unpaid = invoices_with_balance().filter(status__in=['unpaid', 'partial'])
+    open_invoices, invoice_pages = paginate_for_template(
+        unpaid.select_related('patient__user').order_by('-created_at', '-pk'), request, 'invoice_page', anchor='open-invoices')
+    recent_payments, payment_pages = paginate_for_template(
+        Payment.objects.select_related('invoice__patient__user').order_by('-paid_at', '-pk'),
+        request, 'payment_page', anchor='payment-history')
+    recent_records, record_pages = paginate_for_template(
+        MedicalRecord.objects.select_related('patient__user', 'doctor__user').order_by('-created_at', '-pk'),
+        request, 'record_page', anchor='clinical-records')
+    recent_prescriptions, rx_pages = paginate_for_template(
+        Prescription.objects.select_related('patient__user', 'doctor__user').order_by('-issued_date', '-pk'),
+        request, 'rx_page', anchor='clinical-prescriptions')
     department_cards = build_department_cards()
     room_snapshot = build_room_type_snapshot()
+    from apps.operations.models import Ticket
+    today = timezone.localdate()
+    visits_today = Appointment.objects.filter(scheduled_at__date=today).exclude(status='cancelled')
+    desk_queue = Ticket.objects.filter(day=today, status__in=['serving', 'called', 'waiting']).select_related(
+        'patient__user', 'doctor__user').order_by('number')
     appointment_total = Appointment.objects.count()
     appointment_status_counts = {
         'pending': Appointment.objects.filter(status='pending').count(),
@@ -1393,33 +1308,46 @@ def admin_dashboard(request):
         doctor_count=Doctor.objects.count(),
         patient_count=Patient.objects.count(),
         department_count=Department.objects.count(),
-        room_count=Room.objects.count(),
+        room_count=room_count,
+        desk_queue=desk_queue[:5],
+        waiting_now=desk_queue.filter(status='waiting').count(),
+        visits_today=visits_today.count(),
+        confirmed_today=visits_today.filter(status='confirmed').count(),
+        rooms_free=rooms.filter(operational_status='available').count(),
+        outstanding=unpaid.aggregate(amount=Sum('balance', default=0))['amount'],
         appointment_count=appointment_total,
         record_count=MedicalRecord.objects.count(),
         prescription_count=Prescription.objects.count(),
         payment_count=Payment.objects.count(),
-        admission_count=Admission.objects.filter(status='admitted').count(),
+        admission_count=Admission.objects.filter(status='admitted', discharged_at__isnull=True).count(),
         open_invoice_count=Invoice.objects.filter(status__in=['unpaid', 'partial']).count(),
         total_revenue=total_revenue,
         collection_rate=round((total_revenue / total_invoice_value) * 100) if total_invoice_value else 0,
         completion_rate=round((appointment_status_counts['completed'] / appointment_total) * 100) if appointment_total else 0,
-        occupancy_rate=round((Room.objects.filter(status='occupied').count() / Room.objects.count()) * 100) if Room.objects.count() else 0,
+        occupancy_rate=round(100 * rooms.filter(has_admission=True).count() / room_count) if room_count else 0,
         doctor_form=doctor_form,
         department_form=department_form,
         room_form=room_form,
         system_settings_form=system_settings_form,
         recent_appointments=appointment_page.object_list,
         appointment_pagination=appointment_pagination,
-        active_admissions=Admission.objects.select_related('patient__user', 'doctor__user', 'room').filter(status='admitted').order_by('-admitted_at')[:6],
-        open_invoices=Invoice.objects.select_related('patient__user').filter(status__in=['unpaid', 'partial']).order_by('-created_at')[:8],
+        active_admissions=active_admissions,
+        open_invoices=open_invoices,
+        room_pages=room_pages,
+        admission_pages=admission_pages,
+        invoice_pages=invoice_pages,
+        payment_pages=payment_pages,
+        record_pages=record_pages,
+        rx_pages=rx_pages,
         doctor_roster=doctor_roster_page.object_list,
         doctor_roster_pagination=doctor_roster_pagination,
         patient_directory=patient_directory_page.object_list,
         patient_directory_pagination=patient_directory_pagination,
-        room_roster=Room.objects.order_by('room_number')[:10],
+        room_state=room_state, room_options=room_options,
+        room_roster=room_roster,
         department_cards=department_cards,
-        recent_records=recent_records,
-        recent_prescriptions=recent_prescriptions,
+        recent_records=attach_record_files(recent_records),
+        recent_prescriptions=attach_prescription_items(recent_prescriptions),
         recent_payments=recent_payments,
         doctor_search=doctor_search,
         patient_search=patient_search,
@@ -1476,22 +1404,38 @@ def admin_patient_detail(request, patient_id):
             set_flash(request, 'success', 'Patient profile updated successfully.')
             return redirect(f'/dashboard/admin/patients/{patient_profile.id}/')
 
-    appointments = Appointment.objects.select_related('doctor__user', 'doctor__department').filter(patient=patient_profile).order_by('-scheduled_at')[:10]
-    records = attach_record_files(MedicalRecord.objects.select_related('doctor__user').filter(patient=patient_profile).order_by('-created_at')[:10])
-    prescriptions = attach_prescription_items(
-        Prescription.objects.select_related('doctor__user').filter(patient=patient_profile).order_by('-issued_date', '-id')[:10]
-    )
-    invoices = Invoice.objects.select_related('appointment__doctor__user').filter(patient=patient_profile).order_by('-created_at')[:10]
-    admissions = Admission.objects.select_related('doctor__user', 'room').filter(patient=patient_profile).order_by('-admitted_at')[:6]
-    linked_doctors = Doctor.objects.select_related('user', 'department').filter(appointment__patient=patient_profile).distinct().order_by('department__name', 'user__username')[:8]
+    appointments, visit_pages = paginate_for_template(
+        Appointment.objects.select_related('doctor__user', 'doctor__department').filter(patient=patient_profile).order_by('-scheduled_at', '-pk'),
+        request, 'visit_page', per_page=10, anchor='visits')
+    records, record_pages = paginate_for_template(
+        MedicalRecord.objects.select_related('doctor__user').filter(patient=patient_profile).order_by('-created_at', '-pk'),
+        request, 'record_page', per_page=10, anchor='records')
+    prescriptions, rx_pages = paginate_for_template(
+        Prescription.objects.select_related('doctor__user').filter(patient=patient_profile).order_by('-issued_date', '-id'),
+        request, 'rx_page', per_page=10, anchor='prescriptions')
+    invoices, invoice_pages = paginate_for_template(
+        invoices_with_balance().select_related('appointment__doctor__user').filter(patient=patient_profile).order_by('-created_at', '-pk'),
+        request, 'invoice_page', per_page=10, anchor='billing')
+    admissions, admission_pages = paginate_for_template(
+        Admission.objects.select_related('doctor__user', 'room').filter(patient=patient_profile).order_by('-admitted_at', '-pk'),
+        request, 'admission_page', per_page=6, anchor='admissions')
+    linked_doctors, doctor_pages = paginate_for_template(
+        Doctor.objects.select_related('user', 'department').filter(appointment__patient=patient_profile).distinct().order_by('department__name', 'user__username'),
+        request, 'doctor_page', per_page=8, anchor='linked-doctors')
 
     context = build_context(
         request,
+        visit_pages=visit_pages,
+        record_pages=record_pages,
+        rx_pages=rx_pages,
+        invoice_pages=invoice_pages,
+        admission_pages=admission_pages,
+        doctor_pages=doctor_pages,
         patient_detail=patient_profile,
         patient_form=patient_form,
         patient_appointments=appointments,
-        patient_records_admin=records,
-        patient_prescriptions_admin=prescriptions,
+        patient_records_admin=attach_record_files(records),
+        patient_prescriptions_admin=attach_prescription_items(prescriptions),
         patient_invoices_admin=invoices,
         patient_admissions_admin=admissions,
         patient_linked_doctors=linked_doctors,
@@ -1518,22 +1462,35 @@ def admin_doctor_detail(request, doctor_id):
             set_flash(request, 'success', 'Doctor profile updated successfully.')
             return redirect(f'/dashboard/admin/doctors/{doctor_profile.id}/')
 
-    appointments = Appointment.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-scheduled_at')[:10]
-    patients = Patient.objects.select_related('user').filter(appointment__doctor=doctor_profile).distinct().order_by('user__username')[:10]
-    records = attach_record_files(MedicalRecord.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-created_at')[:10])
-    prescriptions = attach_prescription_items(
-        Prescription.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-issued_date', '-id')[:10]
-    )
-    admissions = Admission.objects.select_related('patient__user', 'room').filter(doctor=doctor_profile).order_by('-admitted_at')[:6]
+    appointments, visit_pages = paginate_for_template(
+        Appointment.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-scheduled_at', '-pk'),
+        request, 'visit_page', per_page=10, anchor='visits')
+    patients, patient_pages = paginate_for_template(
+        Patient.objects.select_related('user').filter(appointment__doctor=doctor_profile).distinct().order_by('user__username'),
+        request, 'patient_page', per_page=10, anchor='linked-patients')
+    records, record_pages = paginate_for_template(
+        MedicalRecord.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-created_at', '-pk'),
+        request, 'record_page', per_page=10, anchor='records')
+    prescriptions, rx_pages = paginate_for_template(
+        Prescription.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-issued_date', '-id'),
+        request, 'rx_page', per_page=10, anchor='prescriptions')
+    admissions, admission_pages = paginate_for_template(
+        Admission.objects.select_related('patient__user', 'room').filter(doctor=doctor_profile).order_by('-admitted_at', '-pk'),
+        request, 'admission_page', per_page=6, anchor='admissions')
 
     context = build_context(
         request,
+        visit_pages=visit_pages,
+        patient_pages=patient_pages,
+        record_pages=record_pages,
+        rx_pages=rx_pages,
+        admission_pages=admission_pages,
         doctor_detail=doctor_profile,
         doctor_edit_form=doctor_form,
         doctor_appointments_admin=appointments,
         doctor_patients_admin=patients,
-        doctor_records_admin=records,
-        doctor_prescriptions_admin=prescriptions,
+        doctor_records_admin=attach_record_files(records),
+        doctor_prescriptions_admin=attach_prescription_items(prescriptions),
         doctor_admissions_admin=admissions,
         patient_total=Patient.objects.filter(appointment__doctor=doctor_profile).distinct().count(),
         appointment_total=Appointment.objects.filter(doctor=doctor_profile).count(),
@@ -1556,6 +1513,33 @@ def doctor_dashboard(request):
     record_form = DoctorRecordForm(doctor_profile, prefix='record')
     prescription_form = DoctorPrescriptionForm(doctor_profile, prefix='prescription')
 
+    def selected(queryset, key):
+        value = request.GET.get(key, '')
+        if not value:
+            return None
+        if value.isascii() and value.isdecimal() and len(value) <= 10:
+            item = queryset.filter(pk=int(value)).first()
+            if item:
+                return item
+        raise Http404
+
+    linked_patients_queryset = Patient.objects.select_related('user').filter(
+        appointment__doctor=doctor_profile
+    ).distinct().order_by('user__username', 'pk')
+    care_patient = selected(linked_patients_queryset, 'care_patient')
+
+    def scope_form(form):
+        if care_patient:
+            for key in ('patient', 'appointment', 'record'):
+                if key in form.fields:
+                    field = form.fields[key]
+                    field.queryset = field.queryset.filter(pk=care_patient.pk) if key == 'patient' else field.queryset.filter(patient=care_patient)
+        return form
+
+    scope_form(record_form)
+    scope_form(prescription_form)
+    chart_path = '/dashboard/doctor/' + (f'?care_patient={care_patient.pk}' if care_patient else '')
+
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'update_profile':
@@ -1566,7 +1550,11 @@ def doctor_dashboard(request):
                 return redirect('/dashboard/doctor/#doctor-profile')
 
         elif action == 'appointment_state':
-            appointment = Appointment.objects.filter(id=request.POST.get('appointment_id'), doctor=doctor_profile).select_related('patient').first()
+            visit_id = request.POST.get('appointment_id', '')
+            if not visit_id.isascii() or not visit_id.isdecimal() or len(visit_id) > 10:
+                set_flash(request, 'error', 'Select an appointment from your queue.')
+                return redirect('/dashboard/doctor/#doctor-queue')
+            appointment = Appointment.objects.filter(id=visit_id, doctor=doctor_profile).select_related('patient').first()
             status = request.POST.get('status')
             if appointment and status in {'confirmed', 'completed', 'cancelled'}:
                 try:
@@ -1587,7 +1575,7 @@ def doctor_dashboard(request):
 
         elif action == 'record':
             record_form = DoctorRecordForm(doctor_profile, request.POST, request.FILES, prefix='record')
-            if record_form.is_valid():
+            if scope_form(record_form).is_valid():
                 record = MedicalRecord.objects.create(
                     patient=record_form.cleaned_data['patient'],
                     doctor=doctor_profile,
@@ -1600,11 +1588,11 @@ def doctor_dashboard(request):
                 save_record_attachment(record, record_form.cleaned_data.get('report_file'))
                 send_record_email(record)
                 set_flash(request, 'success', 'Medical record saved successfully.')
-                return redirect('/dashboard/doctor/#doctor-records')
+                return redirect(chart_path + '#doctor-records')
 
         elif action == 'prescription':
             prescription_form = DoctorPrescriptionForm(doctor_profile, request.POST, prefix='prescription')
-            if prescription_form.is_valid():
+            if scope_form(prescription_form).is_valid():
                 record = prescription_form.cleaned_data['record']
                 prescription = Prescription.objects.create(
                     record=record,
@@ -1623,7 +1611,7 @@ def doctor_dashboard(request):
                 )
                 send_prescription_email(prescription)
                 set_flash(request, 'success', 'Prescription issued successfully.')
-                return redirect('/dashboard/doctor/#doctor-prescriptions')
+                return redirect(chart_path + '#doctor-prescriptions')
 
 
     dashboard_search = request.GET.get('dashboard_search', '').strip()
@@ -1632,7 +1620,34 @@ def doctor_dashboard(request):
     recent_appointments_queryset = Appointment.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-scheduled_at')
     recent_records_queryset = MedicalRecord.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-created_at')
     recent_prescriptions_queryset = Prescription.objects.select_related('patient__user').filter(doctor=doctor_profile).order_by('-issued_date', '-id')
-    linked_patients_queryset = Patient.objects.select_related('user').filter(appointment__doctor=doctor_profile).distinct().order_by('user__username')
+
+    from apps.operations.models import EmergencyCase, LabOrder, NursingTask, Ticket
+
+    today = timezone.localdate()
+    daily = recent_appointments_queryset.filter(
+        scheduled_at__date=today, status__in=['confirmed', 'completed']
+    ).select_related('ticket').order_by('scheduled_at', 'pk')
+    day_visits, day_pages = paginate_for_template(
+        daily, request, 'day_page', per_page=8, anchor='doctor-overview')
+    live_tickets = Ticket.objects.filter(
+        doctor=doctor_profile, day=today, status__in=['waiting', 'called', 'serving']
+    ).select_related('patient__user').order_by('number')
+
+    patient_total = linked_patients_queryset.count()
+    if care_patient:
+        recent_appointments_queryset = recent_appointments_queryset.filter(patient=care_patient)
+        recent_records_queryset = recent_records_queryset.filter(patient=care_patient)
+        recent_prescriptions_queryset = recent_prescriptions_queryset.filter(patient=care_patient)
+
+    if request.method == 'GET':
+        visit = selected(record_form.fields['appointment'].queryset, 'visit')
+        if visit:
+            record_form.initial.update(patient=visit.patient_id, appointment=visit.pk)
+        elif care_patient and record_form.fields['patient'].queryset.filter(pk=care_patient.pk).exists():
+            record_form.initial['patient'] = care_patient.pk
+        chart_record = selected(prescription_form.fields['record'].queryset, 'chart_record')
+        if chart_record:
+            prescription_form.initial['record'] = chart_record.pk
 
     if dashboard_search:
         pending_requests_queryset = pending_requests_queryset.filter(
@@ -1666,32 +1681,57 @@ def doctor_dashboard(request):
             | Q(user__phone__icontains=dashboard_search)
         )
 
-    pending_requests = pending_requests_queryset[:8]
-    today_queue = today_queue_queryset[:8]
-    recent_appointments = recent_appointments_queryset[:8]
-    recent_records = attach_record_files(recent_records_queryset[:8])
-    recent_prescriptions = attach_prescription_items(recent_prescriptions_queryset[:8])
-    linked_patients = linked_patients_queryset[:8]
+    pending_requests, pending_pages = paginate_for_template(
+        pending_requests_queryset.order_by('scheduled_at', 'pk'), request, 'pending_page', anchor='doctor-queue')
+    today_queue, confirmed_pages = paginate_for_template(
+        today_queue_queryset.order_by('scheduled_at', 'pk'), request, 'confirmed_page', anchor='doctor-queue')
+    recent_appointments, history_pages = paginate_for_template(
+        recent_appointments_queryset.filter(status__in=['completed', 'cancelled']).order_by('-scheduled_at', '-pk'),
+        request, 'history_page', anchor='doctor-history')
+    record_page, record_pages = paginate_for_template(
+        recent_records_queryset.order_by('-created_at', '-pk'), request, 'record_page', anchor='doctor-records')
+    rx_page, prescription_pages = paginate_for_template(
+        recent_prescriptions_queryset.order_by('-issued_date', '-pk'), request, 'rx_page', anchor='doctor-prescriptions')
+    recent_records = attach_record_files(record_page)
+    recent_prescriptions = attach_prescription_items(rx_page)
+    linked_patients, people_pages = paginate_for_template(
+        linked_patients_queryset, request, 'people_page', anchor='doctor-people')
 
     context = build_context(
         request,
         doctor_profile=doctor_profile,
-            pending_requests=pending_requests,
-            today_queue=today_queue,
-            doctor_appointments=recent_appointments,
-            doctor_records=recent_records,
-            doctor_prescriptions=recent_prescriptions,
-            linked_patients=linked_patients,
-            dashboard_search=dashboard_search,
-            pending_count=Appointment.objects.filter(doctor=doctor_profile, status='pending').count(),
-            queue_count=Appointment.objects.filter(doctor=doctor_profile, status='confirmed').count(),
-            completed_count=Appointment.objects.filter(doctor=doctor_profile, status='completed').count(),
-            record_count=MedicalRecord.objects.filter(doctor=doctor_profile).count(),
-            prescription_count=Prescription.objects.filter(doctor=doctor_profile).count(),
-            profile_form=profile_form,
-            record_form=record_form,
-            prescription_form=prescription_form,
-        )
+        day_visits=day_visits,
+        day_pages=day_pages,
+        day_total=day_visits.paginator.count,
+        day_done=daily.filter(status='completed').count(),
+        live_tickets=live_tickets[:5],
+        nursing_count=NursingTask.objects.filter(created_by=app_user, status__in=['assigned', 'started']).count(),
+        lab_count=LabOrder.objects.filter(doctor=doctor_profile, status__in=['requested', 'accepted']).count(),
+        emergency_count=EmergencyCase.objects.filter(doctor=doctor_profile, status__in=['arrived', 'attending']).count(),
+        people_pages=people_pages,
+        patient_total=patient_total,
+        care_patient=care_patient,
+        pending_pages=pending_pages,
+        confirmed_pages=confirmed_pages,
+        history_pages=history_pages,
+        record_pages=record_pages,
+        prescription_pages=prescription_pages,
+        pending_requests=pending_requests,
+        today_queue=today_queue,
+        doctor_appointments=recent_appointments,
+        doctor_records=recent_records,
+        doctor_prescriptions=recent_prescriptions,
+        linked_patients=linked_patients,
+        dashboard_search=dashboard_search,
+        pending_count=Appointment.objects.filter(doctor=doctor_profile, status='pending').count(),
+        queue_count=Appointment.objects.filter(doctor=doctor_profile, status='confirmed').count(),
+        completed_count=Appointment.objects.filter(doctor=doctor_profile, status='completed').count(),
+        record_count=MedicalRecord.objects.filter(doctor=doctor_profile).count(),
+        prescription_count=Prescription.objects.filter(doctor=doctor_profile).count(),
+        profile_form=profile_form,
+        record_form=record_form,
+        prescription_form=prescription_form,
+    )
     return render_page(request, 'dashboard_doctor.html', context)
 
 
@@ -1715,30 +1755,63 @@ def patient_dashboard(request):
                 return redirect('/dashboard/patient/#patient-profile')
 
         elif action == 'cancel_appointment':
-            appointment = Appointment.objects.select_related('doctor__user', 'patient__user').filter(id=request.POST.get('appointment_id'), patient=patient_profile).first()
+            visit_id = request.POST.get('appointment_id', '')
+            if not visit_id.isascii() or not visit_id.isdecimal() or len(visit_id) > 10:
+                set_flash(request, 'error', 'Choose an appointment from your visits.')
+                return redirect('/dashboard/patient/#patient-appointments')
+            appointment = Appointment.objects.select_related('doctor__user', 'patient__user').filter(
+                id=visit_id, patient=patient_profile).first()
             if appointment and appointment.status in ACTIVE_BOOKING_STATUSES:
-                appointment.status = 'cancelled'
-                appointment.save(update_fields=['status'])
-                send_appointment_status_email(appointment)
-                set_flash(request, 'success', 'Appointment request cancelled successfully.')
+                try:
+                    appointment_service.transition_appointment_status(appointment, 'cancelled')
+                except appointment_service.AppointmentServiceError as exc:
+                    set_flash(request, 'error', str(exc))
+                else:
+                    send_appointment_status_email(appointment)
+                    set_flash(request, 'success', 'Appointment request cancelled successfully.')
             else:
                 set_flash(request, 'error', 'Only pending or confirmed appointments can be cancelled.')
             return redirect('/dashboard/patient/#patient-appointments')
 
     patient_doctor_ids = list(Appointment.objects.filter(patient=patient_profile).values_list('doctor_id', flat=True).distinct())
-    upcoming_appointments = Appointment.objects.select_related('doctor__user', 'doctor__department').filter(patient=patient_profile).order_by('scheduled_at')[:8]
-    patient_record_queryset = MedicalRecord.objects.select_related('doctor__user').filter(patient=patient_profile, doctor_id__in=patient_doctor_ids).order_by('-created_at')
-    patient_prescription_queryset = Prescription.objects.select_related('doctor__user').filter(patient=patient_profile, doctor_id__in=patient_doctor_ids).order_by('-issued_date', '-id')
-    patient_records = attach_record_files(patient_record_queryset[:8])
-    patient_prescriptions = attach_prescription_items(patient_prescription_queryset[:8])
-    patient_invoices = Invoice.objects.select_related('appointment__doctor__user').filter(patient=patient_profile).order_by('-created_at')[:8]
-    care_team = Doctor.objects.select_related('user', 'department').filter(id__in=patient_doctor_ids).order_by('department__name', 'user__username')[:8]
-    next_appointment = (
-        Appointment.objects.select_related('doctor__user', 'doctor__department')
-        .filter(patient=patient_profile, status__in=ACTIVE_BOOKING_STATUSES, scheduled_at__gte=timezone.now())
-        .order_by('scheduled_at')
-        .first()
-    )
+    visits = Appointment.objects.select_related('doctor__user', 'doctor__department').filter(patient=patient_profile)
+    upcoming = Q(status__in=ACTIVE_BOOKING_STATUSES, scheduled_at__gte=timezone.now())
+    next_appointment = visits.filter(upcoming).order_by('scheduled_at', 'pk').first()
+    # Show the nearest active visits first, then the rest in reverse chronological order.
+    ordered_visits = visits.annotate(
+        upcoming_time=Case(When(upcoming, then=F('scheduled_at')), output_field=DateTimeField())
+    ).order_by(F('upcoming_time').asc(nulls_last=True), '-scheduled_at', 'pk')
+    visit_options = ['all', 'pending', 'confirmed', 'completed', 'cancelled']
+    visit_status = request.GET.get('visit_status', 'all')
+    if visit_status not in visit_options:
+        visit_status = 'all'
+    if visit_status != 'all':
+        ordered_visits = ordered_visits.filter(status=visit_status)
+    upcoming_appointments, visit_pages = paginate_for_template(
+        ordered_visits, request, 'visit_page', anchor='patient-appointments')
+    patient_record_queryset = MedicalRecord.objects.select_related('doctor__user').filter(
+        patient=patient_profile, doctor_id__in=patient_doctor_ids).order_by('-created_at', '-pk')
+    patient_prescription_queryset = Prescription.objects.select_related('doctor__user').filter(
+        patient=patient_profile, doctor_id__in=patient_doctor_ids).order_by('-issued_date', '-pk')
+    record_page, record_pages = paginate_for_template(
+        patient_record_queryset, request, 'record_page', anchor='patient-records')
+    rx_page, prescription_pages = paginate_for_template(
+        patient_prescription_queryset, request, 'rx_page', anchor='patient-prescriptions')
+    patient_records = attach_record_files(record_page)
+    patient_prescriptions = attach_prescription_items(rx_page)
+    from apps.operations.models import Ticket
+    my_tokens = Ticket.objects.select_related('doctor__user').filter(
+        day=timezone.localdate(), patient=patient_profile, status__in=['waiting', 'called', 'serving'])
+    invoices = invoices_with_balance().select_related('appointment__doctor__user').filter(
+        patient=patient_profile).order_by('-created_at', '-pk')
+    outstanding = invoices.filter(status__in=['unpaid', 'partial'])
+    bills_open = request.GET.get('bill_state') == 'open'
+    if bills_open:
+        invoices = outstanding
+    patient_invoices, invoice_pages = paginate_for_template(
+        invoices, request, 'invoice_page', anchor='patient-billing')
+    care_team = Doctor.objects.select_related('user', 'department').filter(
+        id__in=patient_doctor_ids).order_by('department__name', 'user__username')
 
     context = build_context(
         request,
@@ -1747,9 +1820,20 @@ def patient_dashboard(request):
         profile_ready=patient_profile_is_complete(patient_profile),
         next_appointment=next_appointment,
         upcoming_appointments=upcoming_appointments,
+        visit_pages=visit_pages,
+        record_pages=record_pages,
+        prescription_pages=prescription_pages,
+        invoice_pages=invoice_pages,
+        latest_record=patient_record_queryset.first(),
+        latest_rx=patient_prescription_queryset.first(),
         patient_records=patient_records,
         patient_prescriptions=patient_prescriptions,
         patient_invoices=patient_invoices,
+        bills_open=bills_open,
+        patient_due=outstanding.aggregate(total=Sum('balance', default=0))['total'],
+        my_tokens=my_tokens,
+        visit_status=visit_status,
+        visit_options=visit_options,
         care_team=care_team,
         pending_count=Appointment.objects.filter(patient=patient_profile, status='pending').count(),
         confirmed_count=Appointment.objects.filter(patient=patient_profile, status='confirmed').count(),

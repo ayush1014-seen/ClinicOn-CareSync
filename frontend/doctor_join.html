@@ -1,66 +1,60 @@
 {% extends "base.html" %}
-
-{% block title %}Doctor Registration | {{ hospital_profile.name }}{% endblock %}
-
+{% block title %}Apply for doctor access | {{ hospital_profile.name }}{% endblock %}
 {% block content %}
-<section class="page-hero shell page-hero-split">
-  <div class="page-hero-content" data-animate>
-    <span class="page-kicker">Doctor Access</span>
-    <h1>Request doctor access.</h1>
-    <p>Share your profile details and the admin team will review the request.</p>
-  </div>
-  <div class="page-hero-aside" data-animate>
-    <div class="story-card compact-visual-card">
-      <span class="chip">Quick Note</span>
-      <div class="mini-directory-list top-gap">
-        <div><strong>One form</strong><small>Department, fee, license, and timing</small></div>
-        <div><strong>Email update</strong><small>Status is shared by email</small></div>
-      </div>
+<div data-page="doctor_join" class="shell page-body">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span aria-current="page">Doctor application</span></nav>
+  <header class="page-heading">
+    <div><h1>Apply for doctor access</h1><p>Submit your credentials for review by the hospital team.</p>
     </div>
-  </div>
-</section>
-
-<section class="section section-muted">
-  <div class="shell dashboard-grid-2">
-    <div class="form-card auth-surface-card" data-animate>
-      <div class="table-title">Send Doctor Request</div>
+  </header>
+  <div class="split application">
+    <div class="sheet">
       <form method="post" class="stack-form">
         {% csrf_token %}
-        <div class="field"><span>Full Name</span>{{ join_form.full_name }}{% if join_form.full_name.errors %}<small class="field-error">{{ join_form.full_name.errors.0 }}</small>{% endif %}</div>
-        <div class="field-row">
-          <div class="field"><span>Email</span>{{ join_form.email }}{% if join_form.email.errors %}<small class="field-error">{{ join_form.email.errors.0 }}</small>{% endif %}</div>
-          <div class="field"><span>Phone</span>{{ join_form.phone }}{% if join_form.phone.errors %}<small class="field-error">{{ join_form.phone.errors.0 }}</small>{% endif %}</div>
-        </div>
-        <div class="field-row">
-          <div class="field"><span>Password</span>{{ join_form.password }}{% if join_form.password.errors %}<small class="field-error">{{ join_form.password.errors.0 }}</small>{% endif %}</div>
-          <div class="field"><span>Department</span>{{ join_form.department }}{% if join_form.department.errors %}<small class="field-error">{{ join_form.department.errors.0 }}</small>{% endif %}</div>
-        </div>
-        <div class="field-row">
-          <div class="field"><span>Specialization</span>{{ join_form.specialization }}</div>
-          <div class="field"><span>License Number</span>{{ join_form.license_no }}{% if join_form.license_no.errors %}<small class="field-error">{{ join_form.license_no.errors.0 }}</small>{% endif %}</div>
-        </div>
-        <div class="field-row">
-          <div class="field"><span>Experience</span>{{ join_form.years_experience }}</div>
-          <div class="field"><span>Consultation Fee</span>{{ join_form.consultation_fee }}</div>
-        </div>
-        <div class="field"><span>Availability</span>{{ join_form.availability }}</div>
-        <div class="field"><span>Professional Summary</span>{{ join_form.bio }}</div>
+        <fieldset id="apply-account"><legend>Account details</legend>
+          <div class="field"><span><label for="{{ join_form.full_name.id_for_label }}">Full Name</label></span>{{ join_form.full_name }}{% if join_form.full_name.errors %}<small class="field-error">{{ join_form.full_name.errors.0 }}</small>{% endif %}</div>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ join_form.email.id_for_label }}">Email</label></span>{{ join_form.email }}{% if join_form.email.errors %}<small class="field-error">{{ join_form.email.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ join_form.phone.id_for_label }}">Phone</label></span>{{ join_form.phone }}{% if join_form.phone.errors %}<small class="field-error">{{ join_form.phone.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <div class="field"><span><label for="{{ join_form.password.id_for_label }}">Password</label></span>{{ join_form.password }}{% if join_form.password.errors %}<small class="field-error">{{ join_form.password.errors.0 }}</small>{% endif %}</div>
+        </fieldset>
+        <fieldset id="apply-clinical"><legend>Clinical credentials</legend>
+          <div class="field"><span><label for="{{ join_form.department.id_for_label }}">Department</label></span>{{ join_form.department }}{% if join_form.department.errors %}<small class="field-error">{{ join_form.department.errors.0 }}</small>{% endif %}</div>
+          <div class="field-row">
+            <div class="field"><span><label for="{{ join_form.specialization.id_for_label }}">Specialization</label></span>{{ join_form.specialization }}{% if join_form.specialization.errors %}<small class="field-error">{{ join_form.specialization.errors.0 }}</small>{% endif %}</div>
+            <div class="field"><span><label for="{{ join_form.license_no.id_for_label }}">License Number</label></span>{{ join_form.license_no }}{% if join_form.license_no.errors %}<small class="field-error">{{ join_form.license_no.errors.0 }}</small>{% endif %}</div>
+          </div>
+          <div class="field"><span><label for="{{ join_form.years_experience.id_for_label }}">Experience (years)</label></span>{{ join_form.years_experience }}{% if join_form.years_experience.errors %}<small class="field-error">{{ join_form.years_experience.errors.0 }}</small>{% endif %}</div>
+        </fieldset>
+        <fieldset id="apply-practice"><legend>Practice and availability</legend>
+          <div class="field"><span><label for="{{ join_form.consultation_fee.id_for_label }}">Consultation fee (₹)</label></span>{{ join_form.consultation_fee }}{% if join_form.consultation_fee.errors %}<small class="field-error">{{ join_form.consultation_fee.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span><label for="{{ join_form.availability.id_for_label }}">Availability</label></span>{{ join_form.availability }}{% if join_form.availability.errors %}<small class="field-error">{{ join_form.availability.errors.0 }}</small>{% endif %}</div>
+          <div class="field"><span><label for="{{ join_form.bio.id_for_label }}">Professional Summary</label></span>{{ join_form.bio }}{% if join_form.bio.errors %}<small class="field-error">{{ join_form.bio.errors.0 }}</small>{% endif %}</div>
+        </fieldset>
         {% if join_form.non_field_errors %}<div class="form-error">{{ join_form.non_field_errors.0 }}</div>{% endif %}
-        <button class="btn primary" type="submit">Submit Request</button>
+        <button class="btn primary" type="submit">Submit application</button>
       </form>
     </div>
-
-    <article class="table-card" data-animate>
-      <div class="table-title">Available Departments</div>
-      <ul class="dashboard-list">
-        {% for department in departments %}
+    <aside class="side-stack">
+      <div class="sheet steps">
+        <div class="application-photo" aria-hidden="true"></div>
+        <div class="application-progress" hidden><label for="fields-ready">Application progress</label><output></output><progress id="fields-ready"></progress></div>
+        <nav aria-label="Application steps" class="step-nav" hidden></nav>
+        <svg class="icon" aria-hidden="true"><use href="#i-doctor"/></svg><h2>Application guide</h2>
+        <ol><li>Enter your contact information and choose a password.</li><li>Provide your license number, specialty and consultation hours.</li><li>After approval, use your email and password to sign in.</li></ol>
+        <a class="text-link" href="/doctor/login">Already approved? Sign in <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <details class="sheet"><summary>Available departments</summary><ul class="dashboard-list">
+          {% for department in departments %}
           <li>
-            <strong>{{ department.name }}</strong>
-            <span>{{ department.description }}</span>
+          <strong>{{ department.name }}</strong>
+          <span>{{ department.description }}</span>
           </li>
-        {% endfor %}
-      </ul>
-    </article>
+          {% endfor %}
+        </ul>
+      </details>
+    </aside>
   </div>
-</section>
+</div>
 {% endblock %}

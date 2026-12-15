@@ -2,9 +2,13 @@ services:
   - type: web
     name: clinicon-caresync
     env: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
     startCommand: gunicorn clinicon_caresync.wsgi
     envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DEBUG
+        value: "false"
       - key: CLINICON_ENV
         value: production
       - key: DB_ENGINE

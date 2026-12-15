@@ -1,0 +1,10 @@
+{% if pages.has_multiple %}
+<nav class="pagination-bar" aria-label="{{ label }} pages">
+  {% if pages.prev_url %}<a class="pagination-link" href="{{ pages.prev_url }}">Previous</a>{% endif %}
+  {% for link in pages.links %}
+    {% if link.is_current %}<span class="pagination-link is-current" aria-current="page">{{ link.number }}</span>
+    {% else %}<a class="pagination-link" href="{{ link.url }}">{{ link.number }}</a>{% endif %}
+  {% endfor %}
+  {% if pages.next_url %}<a class="pagination-link" href="{{ pages.next_url }}">Next</a>{% endif %}
+</nav>
+{% endif %}

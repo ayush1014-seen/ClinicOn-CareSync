@@ -1,73 +1,44 @@
 {% extends "base.html" %}
-
-{% block title %}Facilities | ClinicOn CareSync{% endblock %}
-
+{% block title %}Plan your visit | {{ hospital_profile.name }}{% endblock %}
 {% block content %}
-<section class="page-hero shell page-hero-split">
-  <div class="page-hero-content" data-animate>
-    <span class="page-kicker">Facilities</span>
-    <h1>Hospital spaces planned for comfort and readiness.</h1>
-    <p>Room categories and live status stay visible.</p>
-    <div class="page-actions top-gap">
-      <a class="btn primary" href="/appointments/">Plan Consultation</a>
-      <a class="btn ghost" href="/departments/">See Departments</a>
+<div class="shell page-body" data-page="visit">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> Plan your visit</nav>
+  <header class="visit-intro">
+    <div><h1>Plan your visit</h1>
+      <p>Check your appointment status before you travel. A request stays pending until your doctor confirms it.</p>
+      <a class="btn primary" href="/login?next=/dashboard/patient/%23patient-appointments">Check my appointment</a>
     </div>
-  </div>
-  <div class="page-hero-aside" data-animate>
-    <div class="story-card compact-visual-card">
-      <span class="chip">Capacity Snapshot</span>
-      <div class="mini-directory-list top-gap">
-        <div><strong>ICU</strong><small>Monitored beds and close care</small></div>
-        <div><strong>General Ward</strong><small>Recovery-focused stay options</small></div>
-        <div><strong>Emergency</strong><small>Rapid response and admission support</small></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section section-compact">
-  <div class="shell stats-grid stats-grid-compact">
-    <div class="stat-card" data-animate><strong data-countup="{{ active_admissions }}">{{ active_admissions }}</strong><span>Active Admissions</span></div>
-    <div class="stat-card" data-animate><strong data-countup="{{ discharged_cases }}">{{ discharged_cases }}</strong><span>Discharged Cases</span></div>
-    <div class="stat-card" data-animate><strong data-countup="{{ room_types|length }}">{{ room_types|length }}</strong><span>Room Types</span></div>
-  </div>
-</section>
-
-<section class="section section-muted">
-  <div class="shell panel-grid panel-grid-2">
-    <article class="story-card" data-animate>
-      <span class="chip">Facility Readiness</span>
-      <h3>What patients can expect.</h3>
-      <ul class="story-list top-gap">
-        {% for item in facility_highlights %}
-          <li>{{ item }}</li>
-        {% endfor %}
+    <div class="hospital-photo" aria-hidden="true"></div>
+  </header>
+  <div class="visit-guidebook">
+    <article>
+      <h2>Before you arrive</h2>
+      <ul class="packing-list">
+        <li>Keep your appointment confirmation and the name you used to book handy.</li>
+        <li>Bring any relevant reports, referral letters and a list of your current medicines.</li>
+        <li>If you plan to use insurance, bring your policy details and check coverage with your insurer.</li>
       </ul>
+      <h2>At the hospital</h2>
+      <p>Start at reception. Give the team your name and appointment time. After check-in, you can follow your token in <a href="/login?next=/dashboard/operations/reception/">My queue</a>.</p>
+      <h2>Common questions</h2>
+      <details><summary>How do I change an appointment?</summary><p>Open <a href="/login?next=/dashboard/patient/%23patient-appointments">My appointments</a>. If cancellation is available, cancel the original visit and request a new time. The new request needs confirmation.</p></details>
+      <details><summary>Where can I check consultation fees?</summary><p>The <a href="/doctors/">doctor directory</a> shows the fee for each consultation. Ask reception about any additional charges before your visit.</p></details>
+      <details><summary>How do I ask about a hospital stay?</summary><p>Contact the admissions team through reception to discuss room options, current rates and availability for your dates.</p></details>
+      <details><summary>Where are my reports and bills?</summary><p>Sign in to <a href="/login">My care</a>. Reports shared by your doctor appear in Medical records. Invoices and outstanding balances are in Billing.</p></details>
     </article>
-    <article class="story-card" data-animate>
-      <span class="chip">Room Categories</span>
-      <h3>Room visibility for admissions.</h3>
-      <ul class="story-list top-gap">
-        {% for room_type in room_types %}
-          <li>{{ room_type.name }}: {{ room_type.available }} available of {{ room_type.total }} total rooms.</li>
-        {% endfor %}
-      </ul>
-    </article>
+    <aside class="visit-help">
+      {% if visitor.address or visitor.phone or visitor.email %}
+      <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><h2>{{ hospital_profile.name }}</h2>
+      {% if visitor.address %}<p>{{ visitor.address }}</p>{% endif %}
+      {% if visitor.phone %}<a href="tel:{{ visitor.phone }}">Reception {{ visitor.phone }}</a>{% endif %}
+      {% if visitor.email %}<a href="mailto:{{ visitor.email }}">{{ visitor.email }}</a>{% endif %}
+      {% else %}
+      <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><h2>Already booked?</h2>
+      <p>Check your appointment status and visit time before you travel.</p>
+      <a href="/login?next=/dashboard/patient/%23patient-appointments">My appointments</a>
+      {% endif %}
+      <a class="btn ghost" href="/appointments/">Book a visit</a>
+    </aside>
   </div>
-</section>
-
-<section class="section">
-  <div class="shell feature-grid feature-grid-3">
-    {% for room in rooms %}
-      <article class="feature-card" data-animate>
-        <span class="chip">{{ room.room_type }}</span>
-        <h3>Room {{ room.room_number }}</h3>
-        <p>Status: {{ room.status|title }}</p>
-        <div class="doctor-stack top-gap">
-          <span>Daily Rate: INR {{ room.daily_rate }}</span>
-        </div>
-      </article>
-    {% endfor %}
-  </div>
-</section>
+</div>
 {% endblock %}

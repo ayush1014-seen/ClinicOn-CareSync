@@ -20,5 +20,8 @@ Thumbs.db
 # Static
 staticfiles/
 media/
-
-
+output/
+.env.*
+!.env.example
+*.dump
+*.sqlite3-*

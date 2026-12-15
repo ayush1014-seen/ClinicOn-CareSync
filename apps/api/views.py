@@ -1,4 +1,4 @@
-﻿from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import make_password
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
@@ -190,7 +190,7 @@ class DoctorViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        queryset = Doctor.objects.select_related('user', 'department')
+        queryset = Doctor.objects.filter(user__is_active=True).select_related('user', 'department')
         query = self.request.query_params.get('q', '').strip()
         department = self.request.query_params.get('department', '').strip()
         sort = self.request.query_params.get('sort', 'name').strip()
@@ -240,13 +240,13 @@ class RoomViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [AllowAny]
 
     def list(self, request, *args, **kwargs):
-        rooms = Room.objects.order_by('room_number')
+        rooms = Room.with_occupancy().order_by('room_number')
         data = [
             {
                 'id': room.id,
                 'room_number': room.room_number,
                 'room_type': room.room_type,
-                'status': room.status,
+                'status': room.operational_status,
                 'daily_rate': room.daily_rate,
             }
             for room in rooms
@@ -266,7 +266,7 @@ class PatientViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Up
         if user.role == 'doctor':
             doctor = Doctor.objects.filter(user_id=user.id).first()
             return queryset.filter(appointment__doctor=doctor).distinct().order_by('user__username')
-        return queryset.filter(user_id=user.id)
+        return queryset.filter(user_id=user.id).order_by('pk')
 
     def get_serializer_class(self):
         if self.action in {'partial_update', 'update', 'me'}:

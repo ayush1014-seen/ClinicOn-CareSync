@@ -1,6 +1,5 @@
-﻿from datetime import timedelta
-
 from django.contrib.auth.hashers import make_password
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
@@ -13,7 +12,7 @@ from apps.doctors.models import Doctor
 from apps.patients.models import Patient
 from apps.prescriptions.models import Prescription, PrescriptionItem
 from apps.records.models import MedicalRecord, RecordAttachment
-from clinicon_caresync.forms import get_system_setting_int, normalize_phone, validate_password_strength
+from clinicon_caresync.forms import normalize_phone, validate_password_strength
 from clinicon_caresync.services.account_service import create_patient_account, update_patient_intake
 from clinicon_caresync.services.appointment_service import AppointmentServiceError, book_patient_appointment
 
@@ -32,7 +31,7 @@ class DepartmentSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'description', 'doctor_count']
 
     def get_doctor_count(self, obj):
-        return Doctor.objects.filter(department=obj).count()
+        return Doctor.objects.filter(department=obj, user__is_active=True).count()
 
 
 class DoctorSerializer(serializers.ModelSerializer):
@@ -99,21 +98,36 @@ class PatientProfileUpdateSerializer(serializers.Serializer):
             raise serializers.ValidationError('Date of birth must be in the past.')
         return value
 
+    def validate_full_name(self, value):
+        name = ' '.join(value.split())
+        if User.objects.filter(username__iexact=name).exclude(pk=self.instance.user_id).exists():
+            raise serializers.ValidationError('Another account already uses this name.')
+        return name
+
     def validate_email(self, value):
-        user = self.context['request'].user
-        if User.objects.filter(email__iexact=value).exclude(id=user.id).exists():
+        if User.objects.filter(email__iexact=value).exclude(pk=self.instance.user_id).exists():
             raise serializers.ValidationError('Another account already uses this email address.')
         return value.lower()
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         user = instance.user
-        if 'full_name' in validated_data:
-            user.username = ' '.join(validated_data['full_name'].split())
-        if 'email' in validated_data:
-            user.email = validated_data['email']
-        if 'phone' in validated_data:
-            user.phone = validated_data['phone']
-        user.save(update_fields=['username', 'email', 'phone'])
+        changes = {'full_name': 'username', 'email': 'email', 'phone': 'phone'}
+        fields = []
+        for key, attr in changes.items():
+            if key in validated_data:
+                setattr(user, attr, validated_data[key])
+                fields.append(attr)
+        if fields:
+            try:
+                with transaction.atomic():
+                    user.save(update_fields=fields)
+            except IntegrityError:
+                # A concurrent profile update may have reserved the value after validation.
+                for key in ('full_name', 'email'):
+                    if key in validated_data:
+                        self.run_validation({key: validated_data[key]})
+                raise
 
         for field in [
             'gender',
@@ -202,7 +216,7 @@ class AppointmentCreateSerializer(serializers.Serializer):
     insurance_number = serializers.CharField(required=False, allow_blank=True, max_length=50)
 
     def validate_doctor_id(self, value):
-        if not Doctor.objects.filter(id=value).exists():
+        if not Doctor.objects.filter(id=value, user__is_active=True).exists():
             raise serializers.ValidationError('Selected doctor was not found.')
         return value
 
@@ -214,21 +228,15 @@ class AppointmentCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError('Date of birth must be in the past.')
         return value
 
-    def validate_scheduled_at(self, value):
-        lead_minutes = get_system_setting_int('booking_lead_minutes', 30)
-        slot_minutes = max(5, get_system_setting_int('appointment_slot_minutes', 30))
-        if value <= timezone.now() + timedelta(minutes=lead_minutes):
-            raise serializers.ValidationError(f'Choose a time at least {lead_minutes} minutes from now.')
-        if value.minute % slot_minutes != 0 or value.second or value.microsecond:
-            raise serializers.ValidationError(f'Choose a slot aligned to {slot_minutes}-minute intervals.')
-        return value
 
     def create(self, validated_data):
         request = self.context['request']
         patient_profile = Patient.objects.select_related('user').filter(user_id=request.user.id).first()
         if patient_profile is None:
             raise serializers.ValidationError({'detail': 'Patient profile was not found for this account.'})
-        doctor = Doctor.objects.select_related('user', 'department').get(id=validated_data['doctor_id'])
+        doctor = Doctor.objects.filter(id=validated_data['doctor_id'], user__is_active=True).first()
+        if doctor is None:
+            raise serializers.ValidationError({'doctor_id': ['Selected doctor is no longer available.']})
         try:
             appointment = book_patient_appointment(
                 patient_profile=patient_profile,

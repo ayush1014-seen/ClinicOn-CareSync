@@ -1,0 +1,323 @@
+/* Public site and entrances */
+body.public-site{
+  --paper:var(--surface-strong);--rule:var(--line);--accent-deep:var(--teal);
+  --wash:color-mix(in srgb,var(--cyan-soft) 48%,var(--paper));
+  --quiet:var(--text-soft);--round:18px;
+  background:var(--bg);color:var(--navy);font-family:var(--font-body)
+}
+.public-site .shell{max-width:1240px}
+.public-site .utility-bar{background:var(--navy-deep);color:var(--paper)}
+.public-site .utility-bar :is(span,a){color:var(--paper);font-size:12px}
+.public-site .utility-bar .icon{color:var(--mint)}
+.public-site .topbar{background:var(--paper);box-shadow:none;border-bottom:1px solid var(--line)}
+.public-site .brand{letter-spacing:-.045em;font:650 21px Outfit,system-ui}
+.public-site .brand>svg{color:var(--teal)}
+.public-site .btn{border-radius:10px;min-height:46px;font-weight:700;box-shadow:none}
+.public-site .btn.small{min-height:41px}
+.public-site .btn.primary,.public-site .page-body .page-heading .btn.primary{background:var(--teal);color:var(--paper);border:1px solid var(--teal)}
+.public-site .btn.primary:hover,.public-site .page-heading .btn.primary:hover{background:var(--navy)}
+.public-site .btn.ghost,.public-site .page-body .page-heading .btn.ghost{background:var(--paper);color:var(--navy);border:1px solid var(--line-strong)}
+.public-site .btn.ghost:hover{background:var(--wash)}
+.public-site .site-main{background:var(--bg)}
+.public-site :is(h1,h2,h3){font-family:Outfit,system-ui;font-weight:600;color:var(--navy);letter-spacing:-.025em}
+.public-site .site-main h1{font-size:clamp(32px,3.7vw,52px);line-height:1.08;letter-spacing:-.044em;margin:0}
+.public-site :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--teal);outline-offset:4px}
+.public-site .field :is(input,select,textarea),.public-site .department-tools input{background:var(--paper);border:1px solid var(--line-strong);border-radius:9px;min-height:46px;max-width:100%;min-width:0}
+.public-site .field label,.public-site .field>span{color:var(--navy);font-weight:650}
+.public-site .sheet,.public-site .filter-card,.public-site .doctor-list-card,.public-site .auth-surface-card{background:var(--paper);border-radius:var(--round);border:1px solid var(--rule);box-shadow:none}
+.public-site .footer{margin-top:0;background:var(--navy-deep);color:var(--paper)}
+.public-site .footer-cta{border-radius:0;box-shadow:none;background:none;border:0;border-bottom:1px solid var(--rail-divider,var(--text-soft));padding:42px 0;margin-block:0}
+.public-site .footer :is(h2,.footer-brand,.footer-title){color:var(--paper)}
+.public-site .footer :is(p,a:not(.btn)){color:var(--ice)}
+.public-site .footer .btn.primary{background:var(--mint);color:var(--navy-deep);border-color:transparent}
+.public-site .footer .btn.primary:hover{background:var(--paper)}
+.public-site .footer-grid{padding-block:38px}
+.public-site .page-body{padding-top:24px;padding-bottom:66px}
+.public-site .crumbs{font-size:13px;color:var(--quiet);margin-bottom:18px}
+.public-site .page-body .page-heading{background:none;border:0;box-shadow:none;border-radius:0;color:var(--navy);padding:12px 0 20px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;min-height:0}
+.public-site .page-body .page-heading::before,.public-site .page-body .page-heading::after{display:none}
+.public-site .page-body .page-heading h1,.public-site .page-body .page-heading .icon{color:var(--navy)}
+.public-site .page-body .page-heading p{font-size:16px;line-height:1.6;color:var(--quiet);margin:10px 0 0;max-width:65ch}
+.public-site .page-body .page-heading .text-link{color:var(--teal)}
+.public-site .page-body .scene{background:var(--paper);padding:32px 40% 32px 32px;position:relative;border-radius:var(--round);overflow:hidden;min-height:252px;display:grid;gap:18px;border:1px solid var(--rule)}
+.public-site .page-body .scene::after{content:"";display:block;position:absolute;inset:0 0 0 63%;background:var(--scene-photo) center/cover;z-index:0;opacity:1;transform:none;mask:none;width:auto;height:auto}
+.public-site .scene .scene-label{display:none}
+.public-site .page-heading .page-actions .btn.primary .icon{color:inherit}
+.public-site .directory-layout{display:block}
+.public-site .directory-layout .filter-card{position:static;display:grid;grid-template-columns:1.35fr 1fr 1fr auto;align-items:end;gap:16px;padding:20px;margin-bottom:30px}
+.public-site .directory-layout .filter-card h2{display:none}
+.public-site .directory-layout .filter-card .filter-actions{display:flex;gap:8px;flex-wrap:nowrap}
+.public-site .directory-layout .filter-card .field{min-width:0}
+.public-site .directory-layout .filter-card .btn{min-height:46px}
+.public-site .directory .consultant{padding:24px;gap:16px}
+.public-site .directory .consultant .identity h2{font-size:22px;line-height:1.2}
+.public-site .directory .consultant footer{background:none}
+.public-site .directory .schedule,.public-site .role-door>div>.icon{background:var(--wash);color:var(--teal)}
+.public-site .specialties .service,.public-site .wards .room{padding:23px}
+.public-site .specialties .service{border-top:3px solid var(--teal)}
+.public-site .specialties .service h2{font-size:23px}
+.public-site .specialties .service .line-title>.icon{background:var(--cyan-soft);color:var(--teal)}
+.public-site .room-capacity{background:var(--navy);color:var(--paper);border:0}
+.public-site .room-capacity :is(h2,small,strong){color:var(--paper)}
+.public-site .capacity progress{accent-color:var(--mint)}
+.public-site .room-capacity progress::-webkit-progress-value{background:var(--mint)}
+.public-site .room-capacity progress::-webkit-progress-bar{background:var(--text-soft)}
+.patient,.entrance-patient{--photo:var(--consultation)}
+.doctor,.entrance-doctor{--photo:var(--clinical-photo)}
+.staff,.entrance-staff{--photo:var(--staff-photo)}
+.admin,.entrance-admin{--photo:var(--building-photo)}
+.public-site .portal-entry{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,5vw,78px);align-items:stretch;justify-items:stretch;max-width:1110px;padding-block:clamp(40px,6vw,82px)}
+.public-site .portal-entry .portal-box{width:100%;border:1px solid var(--rule);box-shadow:none;padding:clamp(22px,3.5vw,44px)}
+.entrance-photo{background:var(--photo) center 32%/cover;border-radius:18px 18px 92px 18px;min-height:410px}
+.public-site .portal-entry .portal-box h1{font-size:36px}
+.public-site .portal-box nav a[aria-current]{background:var(--teal)}
+.public-site .portal-box .btn{min-height:49px}
+.public-site .page-body.narrow{max-width:660px}
+.public-site .reset-card{padding:clamp(20px,3vw,34px)}
+.public-site .recovery-heading>div>.icon{display:none}
+.public-site .application>.sheet{padding:clamp(18px,3vw,34px)}
+.public-site .application fieldset legend{font:600 22px Outfit,system-ui;color:var(--navy)}
+.public-site .appointment-page .auth-panel,.public-site .appointment-page .auth-side-stack{min-width:0}
+.public-site .appointment-page .auth-tab-shell{box-shadow:none;background:var(--paper);border:1px solid var(--rule);border-radius:var(--round);padding:clamp(15px,2.3vw,30px)}
+.public-site .appointment-page .auth-tab-shell .auth-simple-card{border:none;box-shadow:none;padding:16px 0 0}
+.public-site .appointment-page .auth-simple-card h2{font-size:26px}
+.public-site .appointment-page .auth-art{border-radius:var(--round);aspect-ratio:2.4}
+.public-site .appointment-page .booking-side-card{border-radius:var(--round);background:var(--navy);color:var(--paper);box-shadow:none}
+.public-site .appointment-page .booking-side-card :is(h3,p,li){color:var(--paper)}
+.public-site .appointment-page .slot-preview-card{background:var(--paper);color:var(--navy);border:1px solid var(--rule)}
+.public-site .appointment-page .slot-preview-card :is(h3,p){color:var(--navy)}
+.public-site .appointment-page .slot-day-card{border-radius:12px}
+.public-site .appointment-page .slot-button:not(:disabled):hover{color:var(--paper);background:var(--teal)}
+@media(min-width:901px){
+ .public-site .directory[data-view=grid]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .public-site .appointment-page .booking{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:26px}
+}
+@media(max-width:1050px){
+ .public-site .directory-layout .filter-card{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .public-site .role-list{grid-template-columns:1fr}
+ .welcome-grid{gap:28px;grid-template-columns:1.2fr 1fr}
+ .public-site .home-section .dept-list{grid-template-columns:1fr 1fr}
+ .public-site .directory[data-view=grid]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .public-site .portal-entry{gap:26px;grid-template-columns:.86fr 1.14fr}
+}
+@media(max-width:800px){
+ .welcome-grid,.public-site .portal-entry,.public-site .lost-page{grid-template-columns:minmax(0,1fr);padding-block:28px;gap:22px}
+ .welcome-photo{min-height:0;aspect-ratio:2.25;background-position:center 25%;border-bottom-right-radius:54px}
+ .welcome-copy{padding:0}
+ .welcome-copy p{margin:14px 0 20px}
+ .welcome-call{margin-top:16px}
+ .wayfinding{grid-template-columns:1fr 1fr;gap:8px 0;padding-block:17px}
+ .wayfinding a{font-size:14px;gap:9px;justify-content:flex-start}
+ .wayfinding a:nth-child(odd){border:0}
+ .wayfinding a:nth-child(even){padding-left:16px}
+ .public-site .home-section{padding-block:24px}
+ .public-site .page-body .scene{display:flex;flex-direction:column;align-items:flex-start;padding:22px;min-height:0}
+ .public-site .page-body .scene::after{position:static;order:-1;width:100%;aspect-ratio:3.4;border-radius:12px;background-position:center 35%}
+ .public-site .portal-entry .entrance-photo,.lost-photo{display:none}
+ .public-site .portal-entry{max-width:520px}
+ .public-site .page-body .page-heading{gap:14px}
+ .public-site .page-body .page-heading .page-actions{flex-wrap:wrap}
+ .public-site .role-door{grid-template-columns:29% minmax(0,1fr)}
+ .public-site .role-door>div{padding:18px;gap:10px}
+ .public-site .role-door h2{font-size:22px}
+ .public-site .account-options{display:grid}
+ .public-site .footer-cta{padding:30px 0}
+}
+@media(max-width:620px){
+ .public-site .directory-layout .filter-card,.public-site .directory[data-view=grid],.public-site .home-section .dept-list{grid-template-columns:minmax(0,1fr)}
+ .public-site .find-care{grid-template-columns:1fr}
+ .public-site .find-care .btn{min-height:50px}
+ .public-site .directory .consultant{padding:17px;gap:12px}
+ .public-site .page-heading .btn{flex:1 1 auto}
+ .public-site .portal-entry .portal-box{padding:17px}
+ .public-site .portal-entry .portal-box h1{font-size:29px}
+ .wayfinding a{font-size:12px}
+ .wayfinding .icon{width:19px;height:19px}
+ .public-site .role-door>div>.icon{display:none}
+ .public-site .appointment-page .auth-inline-links{flex-wrap:wrap}
+ .public-site .page-body{padding-top:16px;padding-bottom:32px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .public-site :is(.welcome-photo,.entrance-photo,.lost-photo){animation:photo-arrival .5s ease-out}
+ .role-door,.public-site .sheet.consultant,.public-site .specialties .service{transition:transform .2s ease,border-color .2s ease}
+ .role-door:hover,.public-site .sheet.consultant:hover,.public-site .specialties .service:hover{transform:translateY(-3px);border-color:var(--teal)}
+ @keyframes photo-arrival{from{opacity:.4;transform:translateY(8px)}}
+}
+
+.public-site .specialties .service .line-title>.icon{position:static;margin:0;flex:none}
+.public-site .specialties .service .line-title{order:-1;width:100%;margin:0 0 6px;justify-content:space-between}
+.public-site .page-body .scene{grid-template-columns:minmax(0,1fr)}
+.public-site .page-body .scene>div{max-width:none;width:100%}
+.public-site .appointment-page .booking-side-card :is(.clinician-label,.story-list .icon){color:var(--mint)}
+.public-site .appointment-page .booking-side-card .story-list li{border-color:var(--text-soft)}
+.public-site .directory-layout .filter-card .field select{width:100%}
+.public-site .footer .footer-cta::before,.public-site .footer .footer-cta::after{display:none}
+.public-site .application .application-photo{background-position:center 23%}
+@media(min-width:801px){
+ .public-site .page-body .scene::after{left:57%;clip-path:none}
+ .public-site .page-body .scene{padding-right:45%}
+}
+
+.public-site .booking .booking-side-card:has(.clinician-label){background:var(--navy);color:var(--paper)}
+.public-site .booking .booking-side-card:has(.clinician-label) .story-list li{border-top-color:var(--text-soft)}
+.public-site .appointment-page .booking .booking-side-card:has(.clinician-label) :is(.clinician-label,.icon){color:var(--mint)}
+.public-site .page-body .scene-clinical::after{background-position:center 24%}
+.public-site .field .intake-hint{font-size:13px;color:var(--quiet);line-height:1.45}
+.public-site .role-door span{background-position:center 34%}
+.public-site .doctor-list-top strong{line-height:1.28}
+.public-site .booking .dates button{min-height:46px}
+.public-site .booking .dates{scrollbar-width:thin}
+.public-site .specialties .service .line-title>.icon{align-self:start}
+/* Patient-facing navigation, arrival, visit planning and recovery */
+.public-site .topbar{border-bottom:1px solid var(--rule)}
+.public-site .nav{min-height:80px}
+.public-site .nav-actions .btn{min-height:45px;border-radius:12px}
+.public-site .nav-actions .btn.ghost{border-color:transparent;color:var(--teal)}
+.public-site .nav-actions .btn.ghost:hover{background:var(--wash)}
+.public-site .site-main:has(.arrival){background:white}
+.arrival{
+  position:relative;isolation:isolate;
+  background:var(--ice);overflow:hidden;
+}
+.arrival-image{position:absolute;inset:0 0 0 40%;background:var(--consultation) center 35%/cover;z-index:-2}
+.arrival:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--ice) 0 40%,transparent 65%);z-index:-1}
+.arrival-content{padding:clamp(66px,6vw,110px) 0 clamp(86px,8vw,140px)}
+.public-site .site-main .arrival h1{font:600 clamp(48px,5.5vw,86px)/1.025 Outfit,system-ui;letter-spacing:-.054em;margin:0;color:var(--navy)}
+.arrival p,.specialty-index p,.care-account p,.visit-intro p,.missing-route p{font-size:clamp(16px,1.24vw,19px);line-height:1.6;color:var(--quiet);margin:20px 0 28px;max-width:46ch}
+.arrival p{width:43%}
+.public-site .doctor-finder{display:flex;gap:12px;align-items:center;background:white;border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 10px 32px color-mix(in srgb,var(--navy) 8%,transparent);padding:8px 8px 8px 20px;width:min(550px,50%)}
+.doctor-finder>.icon{width:23px;height:23px;color:var(--teal);flex:none}
+.public-site .doctor-finder input{flex:1;min-width:0;background:none;border:none;box-shadow:none;outline:none;padding:0;font-size:16px;color:var(--navy);min-height:46px}
+.public-site .doctor-finder input::placeholder{color:var(--quiet)}
+.public-site .doctor-finder:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+.public-site .doctor-finder button{padding:12px 22px;min-height:50px}
+.arrival-link{display:inline-flex;align-items:center;gap:9px;margin-top:21px;font-weight:700;font-size:15px;color:var(--teal)}
+.patient-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:white;position:relative;margin-top:-40px;border:1px solid var(--rule);border-radius:18px;box-shadow:0 12px 36px color-mix(in srgb,var(--navy) 6%,transparent);overflow:hidden}
+.patient-paths a{display:flex;align-items:center;gap:16px;padding:30px clamp(18px,2.2vw,36px);color:var(--navy)}
+.patient-paths a+a{border-left:1px solid var(--rule)}
+.patient-paths a>.icon:first-child,.visit-help>.icon{height:52px;width:52px;flex:none;background:var(--cyan-soft);padding:13px;color:var(--teal);border-radius:15px}
+.patient-paths b{font:600 21px/1.2 Outfit,system-ui;letter-spacing:-.02em}
+.patient-paths small{display:block;font-size:13px;color:var(--quiet);margin-top:5px;line-height:1.5}
+.patient-paths a>.icon:last-child{margin-left:auto;color:var(--teal)}
+.patient-paths a:hover{background:var(--wash)}
+.specialty-index,.care-account,.visit-intro,.visit-guidebook,.book-start{display:grid;align-items:center;grid-template-columns:1fr 1.15fr;gap:clamp(30px,6vw,88px)}
+.specialty-index{padding-block:clamp(58px,6vw,92px)}
+.public-site :is(.specialty-index,.care-account) h2{font-size:clamp(30px,3.2vw,46px);line-height:1.12;letter-spacing:-.04em;margin:0;max-width:17ch}
+.specialty-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.specialty-links a{padding:22px 0;display:flex;gap:8px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);color:var(--navy);font:550 18px Outfit,system-ui}
+.specialty-links a:hover{border-color:var(--teal);color:var(--teal)}
+.specialty-links .icon{color:var(--teal);flex:none}
+.public-site .care-account{border-top:1px solid var(--rule);padding-block:clamp(44px,5vw,74px);grid-template-columns:1.06fr 1fr}
+.account-photo,.hospital-photo{background:var(--clinical-photo) center 25%/cover;aspect-ratio:1.65;border-radius:20px}
+.hospital-photo{background-image:var(--building-photo)}
+.public-site .visitor-footer{padding:0;margin:0;background:var(--navy-deep);color:white}
+.visitor-columns{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px;padding-block:46px}
+.visitor-columns>div,.visitor-columns nav{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.visitor-columns :is(p,a){font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.visitor-columns .footer-brand{font:600 24px Outfit,system-ui;letter-spacing:-.03em}
+.visitor-columns strong{font:600 18px Outfit,system-ui;margin:2px 0 6px;color:white}
+.visitor-columns a:hover{text-decoration:underline;text-underline-offset:4px}
+.public-site .visitor-footer .footer-bottom{color:var(--ice)}
+.visit-intro{padding-block:14px 38px;grid-template-columns:1.1fr 1fr}
+.visit-guidebook,.book-start{align-items:start;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.visit-guidebook{padding-top:36px;border-top:1px solid var(--rule)}
+.public-site .visit-guidebook h2,.book-start h2{font-size:26px;margin:0 0 12px}
+.public-site .visit-guidebook article h2:not(:first-child){margin-top:32px}
+.visit-guidebook :is(p,li),.book-start :is(p,li){font-size:16px;line-height:1.7;color:var(--quiet)}
+.visit-guidebook :is(article,.visit-help) a:not(.btn),.book-start a:not(.btn){color:var(--teal);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.packing-list,.book-start ol{display:grid;gap:12px;padding-left:22px;list-style:disc}
+.packing-list li::marker,.book-start li::marker{color:var(--teal);font-weight:700}
+.visit-guidebook details{border-bottom:1px solid var(--rule)}
+.visit-guidebook summary{cursor:pointer;line-height:1.5;font-size:17px;font-weight:650;padding:19px 0;color:var(--navy)}
+.visit-guidebook details p{margin:0 0 18px}
+.visit-help,.booking-directory{border:1px solid var(--rule);border-radius:18px;padding:clamp(20px,2.6vw,36px);display:grid;gap:18px;background:white;min-width:0;overflow-wrap:anywhere}
+.visit-help h2,.visit-help p,.booking-directory p{margin:0}
+.public-site .visit-help .btn,.public-site .booking-directory .btn{justify-self:start}
+.book-start{padding-top:10px;gap:34px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.book-start aside{padding:26px 0}
+.book-start ol{list-style:decimal}
+.book-start li{padding-left:5px}
+.start-form{display:grid;gap:18px;min-width:0}
+.start-form label{font:600 23px Outfit,system-ui}
+.start-form select{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line-strong);padding:14px 12px;border-radius:10px;color:var(--navy);font-size:16px}
+.public-site .booking-directory p{font-size:14px}
+.public-site .portal-entry .portal-box{align-content:center}
+.public-site .portal-entry .portal-box h1{margin-top:0}
+.public-site .site-main:has(.missing-route){display:grid;align-items:center;min-height:calc(100svh - 81px);background:white}
+.missing-route{display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,88px);padding-block:56px}
+.lost-map{width:100%;height:auto;color:var(--teal);grid-column:2;grid-row:1}
+.missing-route>div{grid-area:1/1;min-width:0}
+.error-code{display:inline-block;font:600 20px Outfit,system-ui;color:var(--teal);margin-bottom:16px}
+.public-site .site-main .missing-route h1{font-size:clamp(42px,5vw,72px)}
+.missing-route nav{display:grid;border-top:1px solid var(--rule);margin-top:32px;padding-top:12px}
+.missing-route nav a{display:flex;align-items:center;gap:12px;padding:13px 0;color:var(--teal);font-weight:650}
+.missing-route nav a:hover,.arrival-link:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1100px){
+ .patient-paths a{gap:12px;padding:22px 16px}
+ .patient-paths a>.icon:last-child{display:none}
+ .patient-paths b{font-size:18px}
+ .public-site .doctor-finder{width:58%}
+ .specialty-index{grid-template-columns:1fr 1.2fr;gap:30px}
+ .specialty-links a{font-size:16px}
+}
+@media(max-width:820px){
+ .public-site .nav{min-height:68px}
+ .arrival{display:flex;flex-direction:column;background:var(--ice)}
+ .arrival:before{display:none}
+ .arrival-content{padding:38px 0 26px}
+ .arrival p{width:100%;margin:14px 0 20px}
+ .public-site .doctor-finder{width:100%;padding:6px 6px 6px 13px;gap:8px}
+ .public-site .doctor-finder button{padding:10px 15px;min-height:44px}
+ .public-site .doctor-finder button svg{display:none}
+ .arrival-link{margin-top:14px}
+ .arrival-image{position:relative;inset:auto;order:2;aspect-ratio:2.4;background-position:center 28%;z-index:0}
+ .patient-paths{margin-top:-18px;grid-template-columns:1fr}
+ .patient-paths a{padding:16px 18px}
+ .patient-paths a+a{border-left:0;border-top:1px solid var(--rule)}
+ .patient-paths a>.icon:first-child{width:42px;height:42px;padding:10px}
+ .patient-paths a>.icon:last-child{display:block}
+ .patient-paths small{margin-top:2px}
+ .specialty-index,.public-site .care-account,.visit-intro,.visit-guidebook,.book-start{grid-template-columns:1fr;gap:24px}
+ .specialty-index p{margin:12px 0 16px}
+ .specialty-links{gap:0 16px}
+ .specialty-links a{padding:16px 0;overflow-wrap:anywhere}
+ .public-site .care-account{display:flex;flex-direction:column;align-items:stretch}
+ .account-photo,.hospital-photo{aspect-ratio:2.3}
+ .visitor-columns{grid-template-columns:1fr 1fr;gap:24px;padding-block:30px}
+ .visitor-columns>div{grid-column:1/-1}
+ .visit-help{order:-1}
+ .book-start aside{padding:6px 0}
+ .missing-route{grid-template-columns:1fr;gap:24px;padding-block:30px}
+ .lost-map{grid-area:auto;max-width:280px;justify-self:center}
+ .missing-route>div{grid-area:auto}
+ .missing-route nav{margin-top:22px}
+ .public-site .site-main:has(.missing-route){min-height:calc(100svh - 68px)}
+}
+@media(max-width:510px){
+ .public-site .site-main .arrival h1{font-size:clamp(40px,11vw,52px)}
+ .arrival-image{aspect-ratio:1.85}
+ .public-site .doctor-finder input{font-size:16px}
+ .public-site .doctor-finder input::placeholder{font-size:13px}
+ .specialty-links{grid-template-columns:1fr}
+ .lost-map{max-width:180px}
+ .missing-route p{margin:12px 0 20px}
+ .visitor-columns :is(a,p){font-size:13px}
+ .visitor-columns strong{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .patient-paths a,.arrival-link .icon,.specialty-links .icon{transition:transform .19s ease,background .19s ease}
+ .patient-paths a:hover>.icon:last-child,.arrival-link:hover .icon,.specialty-links a:hover .icon{transform:translateX(4px)}
+ .lost-map path[stroke-dasharray]{animation:waypoint 1.2s ease-out}
+ @keyframes waypoint{from{stroke-dashoffset:105}}
+}
+
+@media (max-width: 760px) {
+  .public-site #booking-zone.visitor-booking .auth-side-stack {
+    display: grid;
+    order: -1;
+    position: static;
+    min-width: 0;
+    gap: 16px;
+  }
+  .public-site #booking-zone.visitor-booking .mobile-consultant { display: none; }
+}
