@@ -25,3 +25,8 @@ output/
 !.env.example
 *.dump
 *.sqlite3-*
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+.playwright-cli/

@@ -52,7 +52,7 @@ body.public-site{
 .public-site .directory .consultant{padding:24px;gap:16px}
 .public-site .directory .consultant .identity h2{font-size:22px;line-height:1.2}
 .public-site .directory .consultant footer{background:none}
-.public-site .directory .schedule,.public-site .role-door>div>.icon{background:var(--wash);color:var(--teal)}
+.public-site .directory .schedule{background:var(--wash);color:var(--teal)}
 .public-site .specialties .service,.public-site .wards .room{padding:23px}
 .public-site .specialties .service{border-top:3px solid var(--teal)}
 .public-site .specialties .service h2{font-size:23px}
@@ -94,7 +94,6 @@ body.public-site{
 }
 @media(max-width:1050px){
  .public-site .directory-layout .filter-card{grid-template-columns:repeat(2,minmax(0,1fr))}
- .public-site .role-list{grid-template-columns:1fr}
  .welcome-grid{gap:28px;grid-template-columns:1.2fr 1fr}
  .public-site .home-section .dept-list{grid-template-columns:1fr 1fr}
  .public-site .directory[data-view=grid]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -117,9 +116,6 @@ body.public-site{
  .public-site .portal-entry{max-width:520px}
  .public-site .page-body .page-heading{gap:14px}
  .public-site .page-body .page-heading .page-actions{flex-wrap:wrap}
- .public-site .role-door{grid-template-columns:29% minmax(0,1fr)}
- .public-site .role-door>div{padding:18px;gap:10px}
- .public-site .role-door h2{font-size:22px}
  .public-site .account-options{display:grid}
  .public-site .footer-cta{padding:30px 0}
 }
@@ -133,14 +129,13 @@ body.public-site{
  .public-site .portal-entry .portal-box h1{font-size:29px}
  .wayfinding a{font-size:12px}
  .wayfinding .icon{width:19px;height:19px}
- .public-site .role-door>div>.icon{display:none}
  .public-site .appointment-page .auth-inline-links{flex-wrap:wrap}
  .public-site .page-body{padding-top:16px;padding-bottom:32px}
 }
 @media(prefers-reduced-motion:no-preference){
  .public-site :is(.welcome-photo,.entrance-photo,.lost-photo){animation:photo-arrival .5s ease-out}
- .role-door,.public-site .sheet.consultant,.public-site .specialties .service{transition:transform .2s ease,border-color .2s ease}
- .role-door:hover,.public-site .sheet.consultant:hover,.public-site .specialties .service:hover{transform:translateY(-3px);border-color:var(--teal)}
+ .public-site .sheet.consultant,.public-site .specialties .service{transition:transform .2s ease,border-color .2s ease}
+ .public-site .sheet.consultant:hover,.public-site .specialties .service:hover{transform:translateY(-3px);border-color:var(--teal)}
  @keyframes photo-arrival{from{opacity:.4;transform:translateY(8px)}}
 }
 
@@ -163,7 +158,6 @@ body.public-site{
 .public-site .appointment-page .booking .booking-side-card:has(.clinician-label) :is(.clinician-label,.icon){color:var(--mint)}
 .public-site .page-body .scene-clinical::after{background-position:center 24%}
 .public-site .field .intake-hint{font-size:13px;color:var(--quiet);line-height:1.45}
-.public-site .role-door span{background-position:center 34%}
 .public-site .doctor-list-top strong{line-height:1.28}
 .public-site .booking .dates button{min-height:46px}
 .public-site .booking .dates{scrollbar-width:thin}

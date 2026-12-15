@@ -805,7 +805,7 @@ def render_page(request, template_name, context):
 
 def home(request):
     specialties = Department.objects.filter(doctor__user__is_active=True, doctor__is_listed=True).distinct().order_by('name')[:6]
-    return render_page(request, 'index.html', build_context(request, specialties=specialties))
+    return render_page(request, 'public/index.html', build_context(request, specialties=specialties))
 
 
 def sign_in(request, form, role):
@@ -849,7 +849,7 @@ def login_view(request, role):
         signed_in = sign_in(request, form, role)
         if signed_in:
             return redirect(default_post_login_path(signed_in, target))
-    return render_page(request, 'portal_login.html', build_context(
+    return render_page(request, 'accounts/portal_login.html', build_context(
         request, role=role, login_form=form, next_url=target,
     ))
 
@@ -916,7 +916,7 @@ def password_reset_view(request):
         otp_form=otp_form,
         otp_requested_for=otp_requested_for,
     )
-    return render_page(request, 'password_reset.html', context)
+    return render_page(request, 'accounts/password_reset.html', context)
 
 
 def doctor_join_view(request):
@@ -934,7 +934,7 @@ def doctor_join_view(request):
         join_form=join_form,
         departments=Department.objects.order_by('name')[:8],
     )
-    return render_page(request, 'doctor_join.html', context)
+    return render_page(request, 'accounts/doctor_join.html', context)
 
 
 def modules_view(request):
@@ -968,16 +968,16 @@ def doctors_view(request):
         active_sort=sort_key,
         result_count=doctors.count(),
     )
-    return render_page(request, 'doctors.html', context)
+    return render_page(request, 'public/doctors.html', context)
 
 
 def departments_view(request):
     context = build_context(request, department_cards=build_department_cards())
-    return render_page(request, 'departments.html', context)
+    return render_page(request, 'public/departments.html', context)
 
 
 def facilities_view(request):
-    return render_page(request, 'facilities.html', build_context(request))
+    return render_page(request, 'public/facilities.html', build_context(request))
 
 
 def appointments_view(request):
@@ -1079,7 +1079,7 @@ def appointments_view(request):
         selected_doctor=selected_doctor,
         slot_calendar=build_doctor_slot_calendar(selected_doctor, hospital_profile),
     )
-    return render_page(request, 'appointments.html', context)
+    return render_page(request, 'public/appointments.html', context)
 
 
 
@@ -1386,7 +1386,7 @@ def admin_dashboard(request):
         pending_doctor_requests=DoctorRegistrationRequest.objects.filter(status='pending').count(),
         login_events_today=LoginEvent.objects.filter(created_at__date=timezone.localdate(), event_type='login').count(),
     )
-    return render_page(request, 'dashboard_admin.html', context)
+    return render_page(request, 'dashboards/admin/overview.html', context)
 
 
 @role_required('admin', 'staff')
@@ -1444,7 +1444,7 @@ def admin_patient_detail(request, patient_id):
         prescription_total=Prescription.objects.filter(patient=patient_profile).count(),
         open_invoice_total=Invoice.objects.filter(patient=patient_profile, status__in=['unpaid', 'partial']).count(),
     )
-    return render_page(request, 'admin_patient_detail.html', context)
+    return render_page(request, 'dashboards/admin/patient_detail.html', context)
 
 
 @role_required('admin', 'staff')
@@ -1498,7 +1498,7 @@ def admin_doctor_detail(request, doctor_id):
         record_total=MedicalRecord.objects.filter(doctor=doctor_profile).count(),
         prescription_total=Prescription.objects.filter(doctor=doctor_profile).count(),
     )
-    return render_page(request, 'admin_doctor_detail.html', context)
+    return render_page(request, 'dashboards/admin/doctor_detail.html', context)
 
 
 @role_required('doctor')
@@ -1732,7 +1732,7 @@ def doctor_dashboard(request):
         record_form=record_form,
         prescription_form=prescription_form,
     )
-    return render_page(request, 'dashboard_doctor.html', context)
+    return render_page(request, 'dashboards/doctor.html', context)
 
 
 @role_required('patient')
@@ -1842,7 +1842,7 @@ def patient_dashboard(request):
         report_count=RecordAttachment.objects.filter(record__patient=patient_profile, record__doctor_id__in=patient_doctor_ids).count(),
         open_invoice_count=Invoice.objects.filter(patient=patient_profile, status__in=['unpaid', 'partial']).count(),
     )
-    return render_page(request, 'dashboard_patient.html', context)
+    return render_page(request, 'dashboards/patient.html', context)
 
 
 

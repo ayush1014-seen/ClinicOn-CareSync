@@ -40,7 +40,7 @@ def workspace(request, area=None):
         result = report(request)
         if isinstance(result, HttpResponse):
             return result
-        return render_page(request, 'operations.html', build_context(request, **ctx, **result))
+        return render_page(request, 'dashboards/operations.html', build_context(request, **ctx, **result))
 
     tabs = tabs_for(area, user)
     tab = request.GET.get('tab', 'main')
@@ -96,5 +96,5 @@ def workspace(request, area=None):
     ctx.update(entries=entries, pages=pages, total=page.paginator.count, metrics=metrics,
                controls=forms, tabs=tab_links, tab=tab, headings=headings, table_title=title,
                states=states, state=state, term=term, today=timezone.localdate())
-    return render_page(request, 'operations.html', build_context(request, **ctx))
+    return render_page(request, 'dashboards/operations.html', build_context(request, **ctx))
 

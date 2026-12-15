@@ -459,7 +459,7 @@ section[id], div[id] { scroll-margin-top: 0; }
   gap: 22px;
 }
 .page-body { padding-block: 40px 18px; }
-.page-heading, .identity, .consultant footer, .schedule, .text-link, .room-filters, .dates, .steps-bar {
+.page-heading, .identity, .consultant footer, .schedule, .text-link, .dates, .steps-bar {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -510,14 +510,13 @@ section[id], div[id] { scroll-margin-top: 0; }
 .service .text-link, .team .text-link { margin-top: auto; }
 .capacity { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr)); gap: 24px; margin-top: 20px; }
 .capacity progress { display: block; margin: 6px 0; width: 100%; accent-color: var(--teal); }
-.room-filters, .dates { margin: 16px 0; flex-wrap: wrap; gap: 8px; }
-.room-filters button, .room-filters select, .dates button, .slot-button {
+.dates { margin: 16px 0; flex-wrap: wrap; gap: 8px; }
+.dates button, .slot-button {
   display: inline-flex; justify-content: center; align-items: center; min-height: 44px; border-radius: 10px;
   padding: 8px 14px; border: 1px solid var(--line-strong); color: var(--navy); background: white; font-size: .9rem; font-weight: 600; cursor: pointer;
 }
-.room-filters select { margin-left: auto; max-width: 100%; }
-.room-filters button:hover, .dates button:hover, .slot-button:hover { border-color: var(--teal); }
-.room-filters [aria-pressed=true], .dates [aria-pressed=true], .slot-button.is-selected { background: var(--teal); border-color: var(--teal); color: white; }
+.dates button:hover, .slot-button:hover { border-color: var(--teal); }
+.dates [aria-pressed=true], .slot-button.is-selected { background: var(--teal); border-color: var(--teal); color: white; }
 .room p { padding-block: 12px; }
 .room strong { font-size: 1.25rem; }
 .split { display: grid; gap: 24px; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); align-items: start; }
@@ -674,8 +673,7 @@ a.tiny-pill { display: inline-flex; align-items: center; min-height: 44px; }
   .field-row, .field-row.trio, .filter-grid, .filter-grid:not(.filter-grid-simple) { grid-template-columns: minmax(0,1fr); }
   .page-actions, .filter-actions { gap: 8px; flex-wrap: wrap; }
   .page-actions .btn, .filter-actions .btn { padding-inline: 12px; font-size: .85rem; }
-  .room-filters select { width: 100%; }
-  .room-filters button, .dates button { flex: auto; font-size: .82rem; padding: 8px; }
+  .dates button { flex: auto; font-size: .82rem; padding: 8px; }
   .slot-button-wrap { grid-template-columns: repeat(auto-fit,minmax(83px,1fr)); gap: 6px; }
   .slot-button { font-size: .82rem; }
   .btn.small { padding-inline: 10px; }

@@ -13,8 +13,8 @@ from apps.patients.models import Patient
 from apps.prescriptions.models import Prescription, PrescriptionItem
 from apps.records.models import MedicalRecord
 from clinicon_caresync.services.appointment_service import transition_appointment_status
-from .catalog import AREAS
-from .models import (Activity, BloodUnit, EmergencyCase, LabOrder, MedicineLot, Notice,
+from ..catalog import AREAS
+from ..models import (Activity, BloodUnit, EmergencyCase, LabOrder, MedicineLot, Notice,
                      NursingTask, StockMovement, Ticket, Trip, Vehicle)
 
 

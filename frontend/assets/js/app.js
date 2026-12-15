@@ -239,32 +239,6 @@ const initSlotPicker = () => {
   }));
 };
 
-const initRooms = () => {
-  const filters = document.querySelector('.room-filters');
-  const rooms = [...document.querySelectorAll('[data-state][data-type]')];
-  if (!filters || !rooms.length) return;
-  filters.hidden = false;
-  const type = filters.querySelector('select');
-  const buttons = filters.querySelectorAll('button');
-  let status = '';
-  const update = () => {
-    let count = 0;
-    rooms.forEach(room => {
-      room.hidden = Boolean((status && room.dataset.state !== status) || (type.value && room.dataset.type !== type.value));
-      if (!room.hidden) count++;
-    });
-    document.querySelector('[data-room-count]').textContent = count + (count === 1 ? ' room' : ' rooms');
-    document.querySelector('[data-no-rooms]').hidden = count > 0;
-  };
-  buttons.forEach(button => button.addEventListener('click', () => {
-    status = button.dataset.roomFilter;
-    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    update();
-  }));
-  type.addEventListener('change', update);
-  update();
-};
-
 const initWorkspace = () => {
   const root = document.querySelector('[data-workspace]');
   if (!root) return;
@@ -470,7 +444,6 @@ document.addEventListener('invalid', event => {
   if (details) details.open = true;
 }, true);
 initWorkspace();
-initRooms();
 initNavigation();
 initFields();
 initForms();
