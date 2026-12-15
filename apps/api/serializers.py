@@ -31,7 +31,7 @@ class DepartmentSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'description', 'doctor_count']
 
     def get_doctor_count(self, obj):
-        return Doctor.objects.filter(department=obj, user__is_active=True).count()
+        return Doctor.objects.filter(department=obj, user__is_active=True, is_listed=True).count()
 
 
 class DoctorSerializer(serializers.ModelSerializer):
@@ -216,7 +216,7 @@ class AppointmentCreateSerializer(serializers.Serializer):
     insurance_number = serializers.CharField(required=False, allow_blank=True, max_length=50)
 
     def validate_doctor_id(self, value):
-        if not Doctor.objects.filter(id=value, user__is_active=True).exists():
+        if not Doctor.objects.filter(id=value, user__is_active=True, is_listed=True).exists():
             raise serializers.ValidationError('Selected doctor was not found.')
         return value
 
@@ -234,7 +234,7 @@ class AppointmentCreateSerializer(serializers.Serializer):
         patient_profile = Patient.objects.select_related('user').filter(user_id=request.user.id).first()
         if patient_profile is None:
             raise serializers.ValidationError({'detail': 'Patient profile was not found for this account.'})
-        doctor = Doctor.objects.filter(id=validated_data['doctor_id'], user__is_active=True).first()
+        doctor = Doctor.objects.filter(id=validated_data['doctor_id'], user__is_active=True, is_listed=True).first()
         if doctor is None:
             raise serializers.ValidationError({'doctor_id': ['Selected doctor is no longer available.']})
         try:

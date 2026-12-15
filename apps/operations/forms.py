@@ -134,7 +134,7 @@ def prepare(cls, user, data=None):
         fields['patient'].queryset = patients.order_by('user__username')
         fields['patient'].label_from_instance = lambda p: f'#{p.pk} - {p.user.username}'
     if 'doctor' in fields:
-        doctors = Doctor.objects.filter(user__is_active=True).select_related('user')
+        doctors = Doctor.objects.filter(user__is_active=True, is_listed=True).select_related('user')
         if user.role == 'doctor':
             doctors = doctors.filter(user=user)
             fields['doctor'].initial = doctors.first()
@@ -143,7 +143,7 @@ def prepare(cls, user, data=None):
     if 'appointment' in fields:
         fields['appointment'].queryset = Appointment.objects.filter(
             scheduled_at__date=timezone.localdate(), status='confirmed', ticket__isnull=True,
-            patient__user__is_active=True, doctor__user__is_active=True,
+            patient__user__is_active=True, doctor__user__is_active=True, doctor__is_listed=True,
         ).select_related('patient__user', 'doctor__user').order_by('scheduled_at')
         fields['appointment'].label_from_instance = lambda a: (
             f'#{a.pk} {timezone.localtime(a.scheduled_at):%H:%M} - {a.patient} / {a.doctor.user.username}')

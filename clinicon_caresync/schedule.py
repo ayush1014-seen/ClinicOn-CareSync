@@ -46,7 +46,7 @@ def daily_slots(schedule, date, minutes):
 
 
 def validate_visit(doctor, scheduled_at, minutes, lead):
-    if not doctor.user.is_active:
+    if not doctor.user.is_active or not doctor.is_listed:
         raise ValidationError('This doctor is no longer accepting appointments.')
     if scheduled_at <= timezone.now() + timedelta(minutes=lead):
         raise ValidationError(f'Please choose a time more than {lead} minutes from now.')

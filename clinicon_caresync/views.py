@@ -588,7 +588,7 @@ def build_department_cards(limit=None):
     return [
         {
             'department': department,
-            'doctor_total': Doctor.objects.filter(department=department, user__is_active=True).count(),
+            'doctor_total': Doctor.objects.filter(department=department, user__is_active=True, is_listed=True).count(),
         }
         for department in departments
     ]
@@ -804,7 +804,7 @@ def render_page(request, template_name, context):
 
 
 def home(request):
-    specialties = Department.objects.filter(doctor__user__is_active=True).distinct().order_by('name')[:6]
+    specialties = Department.objects.filter(doctor__user__is_active=True, doctor__is_listed=True).distinct().order_by('name')[:6]
     return render_page(request, 'index.html', build_context(request, specialties=specialties))
 
 
@@ -956,7 +956,7 @@ def doctors_view(request):
     department_id = request.GET.get('department', '').strip()
     sort_key = request.GET.get('sort', 'name').strip()
 
-    base_queryset = Doctor.objects.filter(user__is_active=True).select_related('user', 'department')
+    base_queryset = Doctor.objects.filter(user__is_active=True, is_listed=True).select_related('user', 'department')
     doctors = apply_doctor_filters(base_queryset, search_term=search_term, department_id=department_id, sort_key=sort_key)
 
     context = build_context(
@@ -983,7 +983,7 @@ def facilities_view(request):
 def appointments_view(request):
     app_user = get_session_user(request)
     patient_profile = fetch_patient_profile(app_user)
-    doctor_queryset = Doctor.objects.filter(user__is_active=True).select_related('user', 'department').order_by('department__name', 'user__username')
+    doctor_queryset = Doctor.objects.filter(user__is_active=True, is_listed=True).select_related('user', 'department').order_by('department__name', 'user__username')
     selected_doctor_id = (request.POST.get('booking-doctor') or request.POST.get('selected_doctor_id') or request.GET.get('doctor') or '').strip()
     selected_doctor = doctor_queryset.filter(id=int(selected_doctor_id)).first() if selected_doctor_id.isascii() and selected_doctor_id.isdecimal() and len(selected_doctor_id) <= 10 else None
     hospital_profile = build_hospital_profile()

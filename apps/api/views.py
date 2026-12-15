@@ -190,7 +190,7 @@ class DoctorViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        queryset = Doctor.objects.filter(user__is_active=True).select_related('user', 'department')
+        queryset = Doctor.objects.filter(user__is_active=True, is_listed=True).select_related('user', 'department')
         query = self.request.query_params.get('q', '').strip()
         department = self.request.query_params.get('department', '').strip()
         sort = self.request.query_params.get('sort', 'name').strip()
